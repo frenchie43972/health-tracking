@@ -41,6 +41,7 @@ const workout: Workout = {
   met: 5,
   kcalLow: 250,
   kcalHigh: 330,
+  assumptions: [],
 }
 
 let db: HealthDB

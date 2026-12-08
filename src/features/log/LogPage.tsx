@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FoodLogger } from './FoodLogger'
+import { WorkoutLogger } from './WorkoutLogger'
 
 export function LogPage() {
   const [tab, setTab] = useState<'food' | 'workout'>('food')
@@ -24,13 +25,7 @@ export function LogPage() {
           Workout
         </button>
       </div>
-      {tab === 'food' ? (
-        <FoodLogger />
-      ) : (
-        <div className="card muted">
-          <p>Workout logging is planned for M2.</p>
-        </div>
-      )}
+      {tab === 'food' ? <FoodLogger /> : <WorkoutLogger />}
     </section>
   )
 }

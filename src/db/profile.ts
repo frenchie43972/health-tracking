@@ -26,6 +26,16 @@ export async function latestWeightKg(database: HealthDB = db): Promise<number | 
   return last?.kg
 }
 
+/** Weight at a moment: the latest weigh-in at or before it, else the earliest one after it. */
+export async function weightAt(
+  timestamp: number,
+  database: HealthDB = db,
+): Promise<number | undefined> {
+  const before = await database.weighIns.where('timestamp').belowOrEqual(timestamp).last()
+  if (before) return before.kg
+  return (await database.weighIns.orderBy('timestamp').first())?.kg
+}
+
 export async function addWeighIn(
   kg: number,
   timestamp = Date.now(),

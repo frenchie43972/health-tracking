@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { HealthDB } from './db'
-import { addWeighIn, getProfile, latestWeightKg, saveProfile } from './profile'
+import { addWeighIn, getProfile, latestWeightKg, saveProfile, weightAt } from './profile'
 
 let db: HealthDB
 let n = 0
@@ -34,5 +34,14 @@ describe('profile', () => {
     await addWeighIn(84, 2000, db)
     await addWeighIn(85, 1000, db)
     expect(await latestWeightKg(db)).toBe(84)
+  })
+
+  it('finds the weight at a moment: latest before it, else earliest after', async () => {
+    await addWeighIn(82, 1000, db)
+    await addWeighIn(80, 3000, db)
+    expect(await weightAt(2000, db)).toBe(82)
+    expect(await weightAt(3000, db)).toBe(80)
+    expect(await weightAt(500, db)).toBe(82)
+    expect(await weightAt(500, new HealthDB('profile-empty'))).toBeUndefined()
   })
 })

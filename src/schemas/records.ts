@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ACTIVITIES } from '../calc/met'
 
 /**
  * Zod schemas are the source of truth for every stored record.
@@ -103,10 +104,22 @@ export const WorkoutSchema = z.object({
   intensity: z.enum(['light', 'moderate', 'vigorous']),
   /** Compendium of Physical Activities MET value used for the estimate. */
   met: z.number().min(1).max(25),
-  kcalLow: nonNeg.max(10000),
-  kcalHigh: nonNeg.max(10000),
+  /** Active kcal (net of resting energy), low and high end of the estimate. */
+  kcalLow: nonNeg.max(30000),
+  kcalHigh: nonNeg.max(30000),
   modelId: z.string().optional(),
   promptVersion: z.string().optional(),
+  // Added with M2 (optional, no index change, so no Dexie migration needed):
+  activity: z.enum(ACTIVITIES).optional(),
+  label: z.string().optional(),
+  distanceM: nonNeg.max(1_000_000).optional(),
+  /** Whether durationMin was stated by the person (false = estimated). */
+  durationStated: z.boolean().optional(),
+  /** Compendium entry behind `met`. */
+  metRef: z.string().optional(),
+  /** Body weight used for the estimate. */
+  weightKg: z.number().min(20).max(400).optional(),
+  assumptions: z.array(z.string()).default([]),
 })
 
 export const SavedFoodSchema = z.object({

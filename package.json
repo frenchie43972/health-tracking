@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "eval": "tsx scripts/eval-food.ts"
+    "eval": "tsx scripts/eval-food.ts",
+    "eval:workout": "tsx scripts/eval-workout.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",

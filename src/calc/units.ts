@@ -33,6 +33,20 @@ export function massUnitToGrams(quantity: number, unit: string): number | undefi
   return undefined
 }
 
+/** Kilometres for a distance in km, mi, m or yd (international mile/yard). */
+export function distanceToKm(value: number, unit: 'km' | 'mi' | 'm' | 'yd'): number {
+  switch (unit) {
+    case 'km':
+      return value
+    case 'mi':
+      return value * 1.609344
+    case 'm':
+      return value / 1000
+    case 'yd':
+      return (value * 0.9144) / 1000
+  }
+}
+
 export const round = (n: number, places = 1): number => {
   const f = 10 ** places
   return Math.round(n * f) / f

@@ -77,6 +77,7 @@ npm run format     # prettier
 npm run eval       # LIVE food-pipeline accuracy check vs tests/fixtures/food.json. Costs money; ask first.
                    # Needs ANTHROPIC_API_KEY (env) and optionally FDC_API_KEY; `npm run eval -- rice banana` for a subset,
                    # `-- --model claude-haiku-5-5 --effort medium` to compare routes.
+npm run eval:workout  # LIVE workout-parse check vs tests/fixtures/workout.json (Haiku). Costs money; ask first.
 ```
 
 Deploy: pushing to `main` runs `.github/workflows/deploy.yml` (lint, test, build with `--base=/<repo>/`, deploy to Pages). One-time setup: repo Settings → Pages → Source: **GitHub Actions**.

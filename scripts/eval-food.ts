@@ -47,6 +47,7 @@ const fdcMode = process.env.FDC_API_KEY ? 'personal-key' : 'demo-key'
 const ai = { client: new Anthropic(), route }
 const inRange = (v: number, [lo, hi]: Range) => v >= lo && v <= hi
 
+const modelsSeen = new Set<string>()
 let passed = 0
 let errors = 0
 const rows: string[] = []
@@ -54,6 +55,7 @@ const results: Record<string, unknown>[] = []
 for (const c of cases) {
   try {
     const r = await analyzeFood(c.input, { ai, fdcKey: process.env.FDC_API_KEY })
+    modelsSeen.add(r.modelId)
     const t = sumItems(r.items)
     // A USDA failure means the run measured estimates, not the pipeline: count it as an error.
     if (r.usdaWarning) errors++
@@ -102,6 +104,7 @@ if (errors === 0) {
   history.push({
     date: new Date().toISOString(),
     model: route.model,
+    answeredBy: [...modelsSeen],
     effort: route.effort,
     promptVersion: FOOD_PROMPT_VERSION,
     fdc: fdcMode,

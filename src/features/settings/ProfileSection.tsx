@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { ageFromBirthYear, bmrMifflinStJeor, tdee } from '../../calc/energy'
 import { cmToFeetInches, feetInchesToCm, kgToLb, lbToKg, round } from '../../calc/units'
 import { db } from '../../db/db'
 import { addWeighIn, getProfile, saveProfile } from '../../db/profile'
@@ -211,6 +212,7 @@ function ProfileForm({
         </label>
       </div>
       <button onClick={save}>Save profile</button>
+      <EnergyEstimate profile={profile} kg={lastKg} />
 
       <hr />
       <div className="field">
@@ -234,5 +236,30 @@ function ProfileForm({
         </p>
       )}
     </div>
+  )
+}
+
+/** BMR and maintenance from the saved profile + latest weigh-in (estimates, not medical advice). */
+function EnergyEstimate({ profile, kg }: { profile: Profile; kg: number | undefined }) {
+  if (!profile.heightCm || !profile.birthYear || !profile.sex || !kg) {
+    return (
+      <p className="small">
+        Save height, birth year and sex, and log a weight, to see your estimated daily energy needs.
+      </p>
+    )
+  }
+  const bmr = bmrMifflinStJeor({
+    sex: profile.sex,
+    kg,
+    cm: profile.heightCm,
+    age: ageFromBirthYear(profile.birthYear),
+  })
+  return (
+    <p className="small" aria-label="Energy estimate">
+      Estimated resting burn (BMR): ~{bmr} kcal/day. Maintenance at your activity level: ~
+      {tdee(bmr, profile.activityLevel)} kcal/day, which already includes typical exercise. Since
+      the Today view subtracts logged workouts, a baseline of ~{tdee(bmr, 'sedentary')} kcal/day
+      (sedentary) avoids counting exercise twice. Mifflin–St Jeor estimate; individual needs vary.
+    </p>
   )
 }

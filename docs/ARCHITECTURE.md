@@ -70,3 +70,11 @@ text ─► Sonnet: items[] {name, grams, cookingMethod, addedFats[], fdcSearchQ
 ```
 
 FDC notes: the key is sent as the `api_key` query param (USDA's documented method; the `X-Api-Key` header fails the browser CORS preflight). Without a personal key the app uses USDA's public `DEMO_KEY` (very rate-limited). Search is restricted to Foundation, SR Legacy and Survey (FNDDS), whose values are per 100 g. Results are cached in IndexedDB (`fdcCache`) for 30 days. If USDA fails, all items fall back to flagged estimates with a warning instead of failing the whole entry.
+
+## Energy math (M2)
+
+- Workout burns are **active calories**: (MET − 1) × kg × h, using 2011 Compendium MET values. Subtracting the resting 1 MET avoids double-counting energy already in BMR, and matches what trackers call "active energy". Shown as a range: ±25% for lifting, ±15% for paced running/walking, ±20% otherwise, wider when the duration was estimated.
+- Pace beats the intensity label for running, walking and outdoor cycling when distance and a stated duration are both known. Implausible speeds (likely typos) fall back to intensity with a note.
+- BMR is Mifflin–St Jeor; maintenance (TDEE) uses the conventional 1.2–1.9 activity factors, which already include habitual exercise. The Today view's net calories subtract logged workouts from food eaten, so it pairs with a sedentary baseline (BMR × 1.2), not the activity-adjusted TDEE.
+- The body weight used is the weigh-in nearest the workout's time (latest at or before it).
+

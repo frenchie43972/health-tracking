@@ -8,6 +8,7 @@ import { MealSchema, type FoodItem, type Meal } from '../../schemas/records'
 import { useSettings } from '../../settings/store'
 import { FoodPreview } from './FoodPreview'
 import { runAnalyzeFood } from './foodService'
+import { toLocalInput } from './time'
 
 interface Draft {
   rawText: string
@@ -16,13 +17,6 @@ interface Draft {
   promptVersion?: string
   note: string | null
   usdaWarning?: string
-}
-
-/** "YYYY-MM-DDTHH:mm" in local time, for <input type="datetime-local">. */
-function toLocalInput(t: number): string {
-  const d = new Date(t)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 export function FoodLogger() {

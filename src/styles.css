@@ -497,3 +497,31 @@ button.link {
   padding: 0.3rem 0;
   border-bottom: 1px dashed var(--border);
 }
+
+.workout-nums {
+  display: grid;
+  grid-template-columns: 2fr 1.3fr 1fr;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.workout-nums label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  color: var(--muted);
+  gap: 0.15rem;
+}
+.workout-nums input,
+.workout-nums select {
+  padding: 0.35rem 0.45rem;
+}
+.title-input {
+  font-weight: 600;
+  flex: 1;
+  min-width: 10rem;
+}
+.exercise-list {
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}

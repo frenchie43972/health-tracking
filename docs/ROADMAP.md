@@ -24,9 +24,11 @@ Each milestone should be usable on its own. Check items off as they land.
 - [ ] Branded foods (FDC Branded data uses per-serving labels; needs its own handling)
 
 ## M2: Workout logging
-- [ ] `calc/met.ts` with a cited MET table + BMR/TDEE
-- [ ] Workout parse schema + prompt + fixtures (lifting + cardio)
-- [ ] Calorie-burn range in the preview, net calories on the Today view
+- [x] `calc/met.ts` with a cited MET table (2011 Compendium; codes checked by health-math review) + Mifflin–St Jeor BMR/TDEE (`calc/energy.ts`)
+- [x] Workout parse schema + prompt + fixtures (lifting + cardio); code derives pace, laps, session splits, lifting duration
+- [x] Calorie-burn range in the preview, net calories on the Today view
+- [ ] Run `npm run eval:workout` with a real key and tune the prompt if anything fails
+- [ ] Optional: corrected METs using the person's own BMR instead of 1 kcal/kg/h (Compendium guidance)
 
 ## M3: History and insights
 - [ ] History list with edit/delete/re-parse

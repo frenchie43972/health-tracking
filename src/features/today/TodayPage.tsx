@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom'
 import { localDayBounds, sumItems } from '../../calc/nutrition'
 import { db } from '../../db/db'
 import { getProfile } from '../../db/profile'
-import { MealSchema, type FoodEntry } from '../../schemas/records'
+import { activityLabel } from '../../calc/met'
+import { MealSchema, type FoodEntry, type UnitSystem, type Workout } from '../../schemas/records'
 import { useSettings } from '../../settings/store'
+import { formatSets } from '../../workouts/format'
 
 export function TodayPage() {
   const settings = useSettings()
@@ -14,6 +16,10 @@ export function TodayPage() {
   const [start, end] = useToday()
   const entries = useLiveQuery(
     () => db.foodEntries.where('timestamp').between(start, end, true, false).sortBy('timestamp'),
+    [start, end],
+  )
+  const workouts = useLiveQuery(
+    () => db.workouts.where('timestamp').between(start, end, true, false).sortBy('timestamp'),
     [start, end],
   )
 
@@ -32,6 +38,9 @@ export function TodayPage() {
   const remaining = steps.filter((s) => !s.done).length
   const totals = sumItems((entries ?? []).flatMap((e) => e.items))
   const goals = profile?.goals ?? {}
+  const burnLow = (workouts ?? []).reduce((n, w) => n + w.kcalLow, 0)
+  const burnHigh = (workouts ?? []).reduce((n, w) => n + w.kcalHigh, 0)
+  const burnMid = Math.round((burnLow + burnHigh) / 2)
 
   return (
     <section>
@@ -53,12 +62,21 @@ export function TodayPage() {
             </>
           )}
         </p>
+        {burnHigh > 0 && (
+          <p className="small" aria-label="Net calories">
+            Workouts ≈ {burnLow}–{burnHigh} kcal burned · Net ≈ {totals.kcal - burnMid} kcal (eaten
+            minus workouts, estimate)
+          </p>
+        )}
         <Link to="/log" className="button">
-          + Log food
+          + Log
         </Link>
       </div>
 
       {entries && entries.length > 0 && <EntriesByMeal entries={entries} />}
+      {workouts && workouts.length > 0 && (
+        <WorkoutsToday workouts={workouts} units={profile?.unitSystem ?? 'imperial'} />
+      )}
 
       {remaining > 0 && (
         <div className="card">
@@ -161,6 +179,37 @@ function EntriesByMeal({ entries }: { entries: FoodEntry[] }) {
           </div>
         )
       })}
+    </div>
+  )
+}
+
+function WorkoutsToday({ workouts, units }: { workouts: Workout[]; units: UnitSystem }) {
+  return (
+    <div className="card">
+      <h2>Workouts today</h2>
+      <ul className="entry-list">
+        {workouts.map((w) => (
+          <li key={w.id}>
+            <span>
+              {w.label ?? (w.activity ? activityLabel(w.activity) : w.kind)}{' '}
+              <span className="small">
+                {w.durationMin} min · ≈ {w.kcalLow}–{w.kcalHigh} kcal
+                {w.exercises.length > 0 &&
+                  ` · ${w.exercises.map((e) => `${e.name} ${formatSets(e.sets, units)}`).join('; ')}`}
+              </span>
+            </span>
+            <button
+              className="link danger-text"
+              aria-label={`Delete ${w.label ?? w.rawText}`}
+              onClick={() => {
+                if (confirm('Delete this workout?')) db.workouts.delete(w.id)
+              }}
+            >
+              Delete
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
