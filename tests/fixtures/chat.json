@@ -1,0 +1,5 @@
+{
+  "about": "Fingerprint of the chat system prompt + tool definitions for CHAT_PROMPT_VERSION. Bump the version when it changes.",
+  "promptVersion": "chat-v1",
+  "fingerprint": "0c254ed7"
+}

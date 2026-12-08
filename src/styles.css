@@ -611,3 +611,54 @@ details > summary {
   margin: 0.25rem 0 0.75rem;
   padding-left: 1.1rem;
 }
+
+/* Chat */
+.chat-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+.chat-examples button {
+  text-align: left;
+}
+.chat-exchange {
+  margin: 16px 0;
+}
+.chat-q {
+  margin: 0 0 6px auto;
+  max-width: 85%;
+  width: fit-content;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-text);
+  white-space: pre-wrap;
+}
+.chat-answer {
+  white-space: pre-wrap;
+  margin: 8px 0 0;
+}
+.tool-calls {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.tool-calls li {
+  margin: 2px 0;
+}
+.tool-calls li.tool-error {
+  color: var(--err);
+}
+.chat-form {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding: 8px 0;
+}
+.chat-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+}

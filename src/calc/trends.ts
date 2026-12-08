@@ -45,6 +45,8 @@ export interface DailyPoint {
   proteinG: number | null
   carbsG: number | null
   fatG: number | null
+  fiberG: number | null
+  sodiumMg: number | null
   /** Active kcal from workouts (0 when none). */
   burnLow: number
   burnHigh: number
@@ -62,6 +64,8 @@ export function dailySeries(days: number[], food: FoodEntry[], workouts: Workout
       proteinG: null,
       carbsG: null,
       fatG: null,
+      fiberG: null,
+      sodiumMg: null,
       burnLow: 0,
       burnHigh: 0,
       burnMid: 0,
@@ -76,12 +80,16 @@ export function dailySeries(days: number[], food: FoodEntry[], workouts: Workout
       p.proteinG = (p.proteinG ?? 0) + i.proteinG
       p.carbsG = (p.carbsG ?? 0) + i.carbsG
       p.fatG = (p.fatG ?? 0) + i.fatG
+      p.fiberG = (p.fiberG ?? 0) + i.fiberG
+      p.sodiumMg = (p.sodiumMg ?? 0) + i.sodiumMg
     }
     // An entry with no items still marks the day as logged.
     p.kcal ??= 0
     p.proteinG ??= 0
     p.carbsG ??= 0
     p.fatG ??= 0
+    p.fiberG ??= 0
+    p.sodiumMg ??= 0
   }
   for (const w of workouts) {
     const p = byDay.get(startOfDay(w.timestamp))
@@ -100,6 +108,8 @@ export function dailySeries(days: number[], food: FoodEntry[], workouts: Workout
       proteinG: r1(p.proteinG),
       carbsG: r1(p.carbsG),
       fatG: r1(p.fatG),
+      fiberG: r1(p.fiberG),
+      sodiumMg: p.sodiumMg === null ? null : Math.round(p.sodiumMg),
       burnMid: Math.round((p.burnLow + p.burnHigh) / 2),
     }
   })
@@ -248,5 +258,89 @@ export function periodStats(
     volumeKg: workouts.reduce((n, w) => n + workoutVolumeKg(w), 0),
     weightPrevAvgKg: meanWeight(addDays(start, -7), start),
     weightAvgKg: meanWeight(start, end),
+  }
+}
+
+export const DAY_FILTERS = [
+  'all',
+  'workout_days',
+  'rest_days',
+  'resistance_days',
+  'cardio_days',
+] as const
+export type DayFilter = (typeof DAY_FILTERS)[number]
+
+/**
+ * Nutrition averages over the days in `days` that match `filter` (by the workouts logged that
+ * day), using logged days only. Lets questions like "protein on lifting days" be answered by
+ * code rather than by the model averaging rows.
+ */
+export function nutritionStats(
+  days: number[],
+  food: FoodEntry[],
+  workouts: Workout[],
+  filter: DayFilter = 'all',
+  goals: { dailyKcal?: number; dailyProteinG?: number } = {},
+) {
+  const kinds = new Map<number, Set<string>>()
+  for (const w of workouts) {
+    const d = startOfDay(w.timestamp)
+    if (!kinds.has(d)) kinds.set(d, new Set())
+    kinds.get(d)!.add(w.kind)
+  }
+  const matches = (d: number) => {
+    const k = kinds.get(d)
+    switch (filter) {
+      case 'all':
+        return true
+      case 'workout_days':
+        return !!k
+      case 'rest_days':
+        return !k
+      case 'resistance_days':
+        return !!k?.has('resistance')
+      case 'cardio_days':
+        return !!k?.has('cardio')
+    }
+  }
+  const matching = dailySeries(days, food, workouts).filter((p) => matches(p.day))
+  const logged = matching.filter((p) => p.kcal !== null)
+  const avg = (f: (p: DailyPoint) => number | null) => meanOf(logged.map(f))
+  const sum = (f: (p: DailyPoint) => number | null) =>
+    round(
+      logged.reduce((n, p) => n + (f(p) ?? 0), 0),
+      1,
+    )
+  const byKcal = [...logged].sort((a, b) => a.kcal! - b.kcal!)
+  const lo = byKcal[0]
+  const hi = byKcal[byKcal.length - 1]
+  const avgKcal = avg((p) => p.kcal)
+  const avgSodium = avg((p) => p.sodiumMg)
+  return {
+    daysInRange: days.length,
+    daysMatchingFilter: matching.length,
+    daysLogged: logged.length,
+    avgKcal: avgKcal === null ? null : Math.round(avgKcal),
+    avgProteinG: avg((p) => p.proteinG),
+    avgCarbsG: avg((p) => p.carbsG),
+    avgFatG: avg((p) => p.fatG),
+    avgFiberG: avg((p) => p.fiberG),
+    avgSodiumMg: avgSodium === null ? null : Math.round(avgSodium),
+    totalKcal: Math.round(sum((p) => p.kcal)),
+    totalProteinG: sum((p) => p.proteinG),
+    totalCarbsG: sum((p) => p.carbsG),
+    totalFatG: sum((p) => p.fatG),
+    totalFiberG: sum((p) => p.fiberG),
+    totalSodiumMg: Math.round(sum((p) => p.sodiumMg)),
+    lowestKcalDay: lo ? { date: dayKey(lo.day), kcal: lo.kcal } : null,
+    highestKcalDay: hi ? { date: dayKey(hi.day), kcal: hi.kcal } : null,
+    /** Logged days at or above the protein target (null when no target is set). */
+    proteinTargetDays: goals.dailyProteinG
+      ? logged.filter((p) => (p.proteinG ?? 0) >= goals.dailyProteinG!).length
+      : null,
+    /** Logged days within ±10% of the calorie target (null when no target is set). */
+    kcalOnTargetDays: goals.dailyKcal
+      ? logged.filter((p) => Math.abs(p.kcal! - goals.dailyKcal!) <= goals.dailyKcal! * 0.1).length
+      : null,
   }
 }

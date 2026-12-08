@@ -6,6 +6,7 @@ import {
   lastDays,
   meanOf,
   muscleGroupTotals,
+  nutritionStats,
   periodStats,
   rollingMean,
   startOfWeek,
@@ -155,6 +156,50 @@ describe('periodStats', () => {
       setsByMuscle: { chest: 4, triceps: 6 },
       weightPrevAvgKg: 82, // the 7 days before: day −3 only
       weightAvgKg: 80.5, // days 0 and 6
+    })
+  })
+})
+
+describe('nutritionStats', () => {
+  const days = Array.from({ length: 4 }, (_, i) => addDays(day0, i))
+  const data = {
+    food: [food(0, item(2000, 150)), food(1, item(2400, 100)), food(2, item(1800, 120))],
+    workouts: [lift(0), { ...lift(2), kind: 'cardio' as const }],
+  }
+  it('averages logged days only, filtered by the workouts done that day', () => {
+    expect(nutritionStats(days, data.food, data.workouts)).toMatchObject({
+      daysInRange: 4,
+      daysMatchingFilter: 4,
+      daysLogged: 3, // day 3 has no food
+      avgKcal: 2067, // (2000 + 2400 + 1800) / 3
+      lowestKcalDay: { date: '2026-11-04', kcal: 1800 },
+      highestKcalDay: { date: '2026-11-03', kcal: 2400 },
+      totalKcal: 6200,
+      totalProteinG: 370,
+      proteinTargetDays: null,
+    })
+    expect(
+      nutritionStats(days, data.food, data.workouts, 'all', {
+        dailyKcal: 2000,
+        dailyProteinG: 120,
+      }),
+    ).toMatchObject({ proteinTargetDays: 2, kcalOnTargetDays: 2 }) // 150 & 120 g; 2000 & 1800 kcal
+    expect(nutritionStats(days, data.food, data.workouts, 'resistance_days')).toMatchObject({
+      daysMatchingFilter: 1,
+      daysLogged: 1,
+      avgProteinG: 150,
+    })
+    expect(nutritionStats(days, data.food, data.workouts, 'workout_days').daysLogged).toBe(2)
+    expect(nutritionStats(days, data.food, data.workouts, 'rest_days')).toMatchObject({
+      daysMatchingFilter: 2, // days 1 and 3
+      daysLogged: 1,
+      avgKcal: 2400,
+    })
+    expect(nutritionStats(days, [], data.workouts, 'cardio_days')).toMatchObject({
+      daysLogged: 0,
+      avgKcal: null,
+      highestKcalDay: null,
+      totalKcal: 0,
     })
   })
 })

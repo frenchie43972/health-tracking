@@ -36,8 +36,8 @@ Each milestone should be usable on its own. Check items off as they land.
 - [x] AI weekly summary from computed aggregates
 
 ## M4: Chat with my data
-- [ ] Read-only Dexie query tools + tool loop
-- [ ] Chat UI showing tool calls and the date ranges used
+- [x] Read-only Dexie query tools + tool loop
+- [x] Chat UI showing tool calls and the date ranges used
 
 ## M5: Goals and coaching
 - [ ] Goal definitions + progress

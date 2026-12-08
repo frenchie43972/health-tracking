@@ -28,9 +28,9 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'chat',
-        element: (
-          <ComingSoon title="Chat" milestone="M4" blurb="Ask questions about your own data." />
-        ),
+        lazy: async () => ({
+          Component: (await import('./features/chat/ChatPage')).ChatPage,
+        }),
       },
       {
         path: 'goals',
