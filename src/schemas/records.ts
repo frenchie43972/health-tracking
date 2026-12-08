@@ -137,6 +137,22 @@ export const ImportRecordSchema = z.object({
   counts: z.record(z.string(), z.number().int().nonnegative()),
 })
 
+/** AI weekly summary, stored with the aggregates it was written from (auditable, re-generable). */
+export const WeeklySummaryRecordSchema = z.object({
+  id,
+  /** Local Monday 00:00 of the summarized week. */
+  weekStart: timestamp,
+  createdAt: timestamp,
+  headline: z.string().min(1).max(300),
+  wins: z.array(z.string().max(300)).max(3),
+  watchouts: z.array(z.string().max(300)).max(3),
+  suggestions: z.array(z.string().max(300)).max(3),
+  /** The exact input sent to the model. */
+  input: z.unknown(),
+  modelId: z.string().optional(),
+  promptVersion: z.string().optional(),
+})
+
 /** Cached USDA FoodData Central responses (not exported; it's a cache). */
 export const FdcCacheSchema = z.object({
   key: z.string().min(1),
@@ -154,6 +170,7 @@ export type Workout = z.infer<typeof WorkoutSchema>
 export type SavedFood = z.infer<typeof SavedFoodSchema>
 export type ImportRecord = z.infer<typeof ImportRecordSchema>
 export type FdcCache = z.infer<typeof FdcCacheSchema>
+export type WeeklySummaryRecord = z.infer<typeof WeeklySummaryRecordSchema>
 export type Sex = z.infer<typeof SexSchema>
 export type ActivityLevel = z.infer<typeof ActivityLevelSchema>
 export type UnitSystem = z.infer<typeof UnitSystemSchema>

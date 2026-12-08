@@ -30,6 +30,7 @@ text ──► ai/parseFood | ai/parseWorkout     (messages.parse + Zod schema, 
 - `weighIns`: timestamp, kg, source (manual or import).
 - `imports`: file name, type, date, record counts (for dedupe and undo).
 - `savedFoods`: name and fixed nutrition, so repeat foods skip the LLM.
+- `weeklySummaries` (schema v2): weekStart, headline, wins, watchouts, suggestions, the exact aggregate `input` sent to the model, modelId, promptVersion. Included in the JSON backup; older backups without it still import.
 
 Store all units in metric and convert for display.
 
@@ -77,4 +78,11 @@ FDC notes: the key is sent as the `api_key` query param (USDA's documented metho
 - Pace beats the intensity label for running, walking and outdoor cycling when distance and a stated duration are both known. Implausible speeds (likely typos) fall back to intensity with a note.
 - BMR is Mifflin–St Jeor; maintenance (TDEE) uses the conventional 1.2–1.9 activity factors, which already include habitual exercise. The Today view's net calories subtract logged workouts from food eaten, so it pairs with a sedentary baseline (BMR × 1.2), not the activity-adjusted TDEE.
 - The body weight used is the weigh-in nearest the workout's time (latest at or before it).
+
+## History and insights (M3)
+
+- History groups entries by local day, 30 days at a time. Edit opens the same preview used for logging; re-parse sends the stored raw text through the current prompt and model, then shows the result as a preview before anything is overwritten. Re-parsing a workout keeps the original id, timestamp and the body weight its burn was computed with.
+- `calc/trends.ts` is pure: calendar-day series (a day with no food entries is *not logged*, not zero, so averages use logged days only), trailing 7-day means, last-weigh-in-per-day weight with a 7-day average, volume load (Σ reps × kg) and weekly working sets per muscle group.
+- Charts (Recharts, lazy-loaded with the Insights route): one axis per chart, a legend for 2+ series, a calorie or protein target as a reference line, and a "Show as table" view on every chart.
+- Weekly summary: `periodStats` computes this week's and last week's numbers in code, converted to the person's units, including the derived fields the model would otherwise have to calculate: week-over-week weight change (this week's average weigh-in vs the 7 days before; non-overlapping windows), whether that change is within 0.5 kg of normal fluctuation, and whether fewer than 4 days were logged. For a week still in progress, both weeks cover the same first N days. Only those aggregates (no raw text, no individual entries) go to Sonnet 5.5 at medium effort, which writes a headline plus at most three wins, watch-outs and suggestions. The prompt forbids arithmetic, medical advice and over-reading weight noise. Each stored summary keeps the exact input it was written from. A unit test checks that every field the prompt names exists in that input; synthetic cases live in `tests/fixtures/insights.json`.
 

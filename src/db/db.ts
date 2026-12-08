@@ -6,6 +6,7 @@ import type {
   Profile,
   SavedFood,
   WeighIn,
+  WeeklySummaryRecord,
   Workout,
 } from '../schemas/records'
 
@@ -24,6 +25,7 @@ export class HealthDB extends Dexie {
   savedFoods!: EntityTable<SavedFood, 'id'>
   imports!: EntityTable<ImportRecord, 'id'>
   fdcCache!: EntityTable<FdcCache, 'key'>
+  weeklySummaries!: EntityTable<WeeklySummaryRecord, 'id'>
 
   constructor(name = 'health-tracker') {
     super(name)
@@ -35,6 +37,10 @@ export class HealthDB extends Dexie {
       savedFoods: 'id, name',
       imports: 'id, importedAt',
       fdcCache: 'key, fetchedAt',
+    })
+    // v2 (M3): AI weekly summaries. Additive; existing tables unchanged.
+    this.version(2).stores({
+      weeklySummaries: 'id, weekStart',
     })
   }
 }
@@ -49,6 +55,7 @@ export const EXPORTED_TABLES = [
   'workouts',
   'savedFoods',
   'imports',
+  'weeklySummaries',
 ] as const
 export type ExportedTable = (typeof EXPORTED_TABLES)[number]
 

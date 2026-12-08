@@ -8,6 +8,7 @@ import {
 } from '../ai/prompts/workout'
 import {
   activityKind,
+  activityLabel,
   estimateBurn,
   estimateLiftingMinutes,
   type Activity,
@@ -240,4 +241,18 @@ export function toWorkoutRecord(
     promptVersion: meta.promptVersion,
     assumptions,
   })
+}
+
+/** Turn a stored workout back into an editable draft. */
+export function draftFromWorkout(w: Workout): WorkoutDraft {
+  return {
+    label: w.label ?? (w.activity ? activityLabel(w.activity) : w.kind),
+    activity: w.activity ?? (w.kind === 'resistance' ? 'resistance' : 'other'),
+    intensity: w.intensity,
+    durationMin: w.durationMin,
+    durationStated: w.durationStated ?? true,
+    ...(w.distanceM !== undefined ? { distanceKm: w.distanceM / 1000 } : {}),
+    exercises: w.exercises,
+    assumptions: w.assumptions,
+  }
 }

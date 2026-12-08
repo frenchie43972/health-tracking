@@ -5,17 +5,21 @@ import {
   ProfileSchema,
   SavedFoodSchema,
   WeighInSchema,
+  WeeklySummaryRecordSchema,
   WorkoutSchema,
 } from '../schemas/records'
 import { EXPORTED_TABLES, type HealthDB } from './db'
 
-/** Bump when the export file shape changes; add a converter in parseBackup for old versions. */
-export const EXPORT_SCHEMA_VERSION = 1
+/**
+ * Bump when the export file shape changes; add a converter in parseBackup for old versions.
+ * 2 (M3): adds weeklySummaries. Version 1 files still import (the table defaults to empty).
+ */
+export const EXPORT_SCHEMA_VERSION = 2
 const APP_ID = 'health-tracking'
 
 export const BackupSchema = z.object({
   app: z.literal(APP_ID),
-  schemaVersion: z.literal(EXPORT_SCHEMA_VERSION),
+  schemaVersion: z.union([z.literal(1), z.literal(EXPORT_SCHEMA_VERSION)]),
   exportedAt: z.string(),
   tables: z.object({
     profile: z.array(ProfileSchema),
@@ -24,6 +28,8 @@ export const BackupSchema = z.object({
     workouts: z.array(WorkoutSchema),
     savedFoods: z.array(SavedFoodSchema),
     imports: z.array(ImportRecordSchema),
+    // Added in M3; default keeps older backup files importable.
+    weeklySummaries: z.array(WeeklySummaryRecordSchema).default([]),
   }),
 })
 export type Backup = z.infer<typeof BackupSchema>
@@ -47,6 +53,7 @@ export async function exportBackup(db: HealthDB, now = new Date()): Promise<Back
         workouts: await db.workouts.toArray(),
         savedFoods: await db.savedFoods.toArray(),
         imports: await db.imports.toArray(),
+        weeklySummaries: await db.weeklySummaries.toArray(),
       },
     }),
   )
@@ -92,6 +99,12 @@ export async function importBackup(
         const table = db.table(name)
         if (mode === 'replace') await table.clear()
         const rows = backup.tables[name]
+        // One summary per week: an incoming summary replaces the local one for that week.
+        if (mode === 'merge' && name === 'weeklySummaries' && rows.length)
+          await db.weeklySummaries
+            .where('weekStart')
+            .anyOf(backup.tables.weeklySummaries.map((r) => r.weekStart))
+            .delete()
         await table.bulkPut(rows)
         counts[name] = rows.length
       }

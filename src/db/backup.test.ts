@@ -118,4 +118,21 @@ describe('backup', () => {
     }
     expect(() => parseBackup(JSON.stringify(bad))).toThrow(/weighIns\.0\.kg/)
   })
+
+  it('still imports pre-M3 backups that have no weeklySummaries table', () => {
+    const old = {
+      app: 'health-tracking',
+      schemaVersion: 1,
+      exportedAt: 'x',
+      tables: {
+        profile: [],
+        weighIns: [],
+        foodEntries: [],
+        workouts: [],
+        savedFoods: [],
+        imports: [],
+      },
+    }
+    expect(parseBackup(JSON.stringify(old)).tables.weeklySummaries).toEqual([])
+  })
 })

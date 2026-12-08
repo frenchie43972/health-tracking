@@ -22,13 +22,16 @@ export function FoodPreview({
   warning,
   onSave,
   onSaveFavorite,
+  saveLabel = 'Save entry',
   onDiscard,
 }: {
   initialItems: FoodItem[]
   note: string | null
   warning?: string
   onSave: (items: FoodItem[]) => void
-  onSaveFavorite: (name: string, items: FoodItem[]) => Promise<void>
+  /** Omit to hide "Save as favorite" (e.g. when editing history). */
+  onSaveFavorite?: (name: string, items: FoodItem[]) => Promise<void>
+  saveLabel?: string
   onDiscard: () => void
 }) {
   // Each row keeps its per-100 g density so grams edits always rescale from the original
@@ -135,9 +138,9 @@ export function FoodPreview({
 
       <div className="row">
         <button onClick={() => onSave(items)} disabled={items.length === 0}>
-          Save entry
+          {saveLabel}
         </button>
-        {favName === null ? (
+        {!onSaveFavorite ? null : favName === null ? (
           <button
             className="secondary"
             disabled={items.length === 0 || favSaved}

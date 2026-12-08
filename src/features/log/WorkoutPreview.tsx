@@ -15,6 +15,7 @@ export function WorkoutPreview({
   onLogWeight,
   onSave,
   onDiscard,
+  saveLabel = 'Save workout',
 }: {
   initialDrafts: WorkoutDraft[]
   note: string | null
@@ -22,6 +23,7 @@ export function WorkoutPreview({
   units: UnitSystem
   onLogWeight: (kg: number) => Promise<void>
   onSave: (drafts: WorkoutDraft[]) => void
+  saveLabel?: string
   onDiscard: () => void
 }) {
   const [drafts, setDrafts] = useState(initialDrafts)
@@ -196,7 +198,7 @@ export function WorkoutPreview({
           onClick={() => onSave(drafts)}
           disabled={drafts.length === 0 || !weightKg || missingTime}
         >
-          Save workout
+          {saveLabel}
         </button>
         <button className="secondary" onClick={onDiscard}>
           Discard

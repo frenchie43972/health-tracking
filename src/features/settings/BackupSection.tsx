@@ -77,7 +77,7 @@ export function BackupSection() {
           <p>
             <strong>{pending.name}</strong> (exported {pending.backup.exportedAt.slice(0, 10)}):{' '}
             {t.foodEntries.length} food entries, {t.workouts.length} workouts, {t.weighIns.length}{' '}
-            weigh-ins.
+            weigh-ins, {t.weeklySummaries.length} weekly summaries.
           </p>
           <div className="row">
             <button onClick={() => doImport('merge')}>Merge with current data</button>

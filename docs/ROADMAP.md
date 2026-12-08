@@ -31,9 +31,9 @@ Each milestone should be usable on its own. Check items off as they land.
 - [ ] Optional: corrected METs using the person's own BMR instead of 1 kcal/kg/h (Compendium guidance)
 
 ## M3: History and insights
-- [ ] History list with edit/delete/re-parse
-- [ ] Trend charts (calories, protein, weight, training volume)
-- [ ] AI weekly summary from computed aggregates
+- [x] History list with edit/delete/re-parse
+- [x] Trend charts (calories, protein, weight, training volume)
+- [x] AI weekly summary from computed aggregates
 
 ## M4: Chat with my data
 - [ ] Read-only Dexie query tools + tool loop

@@ -16,19 +16,15 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'history',
-        element: (
-          <ComingSoon
-            title="History"
-            milestone="M3"
-            blurb="Browse, edit and re-parse past entries."
-          />
-        ),
+        lazy: async () => ({
+          Component: (await import('./features/history/HistoryPage')).HistoryPage,
+        }),
       },
       {
         path: 'insights',
-        element: (
-          <ComingSoon title="Insights" milestone="M3" blurb="Trends and weekly AI summaries." />
-        ),
+        lazy: async () => ({
+          Component: (await import('./features/insights/InsightsPage')).InsightsPage,
+        }),
       },
       {
         path: 'chat',
