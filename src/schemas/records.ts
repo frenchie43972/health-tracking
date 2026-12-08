@@ -137,6 +137,10 @@ export const ImportRecordSchema = z.object({
   kind: z.enum(['apple-health', 'garmin-csv', 'fitbit-csv', 'json-backup']),
   importedAt: timestamp,
   counts: z.record(z.string(), z.number().int().nonnegative()),
+  /** Ids of the records this import added, so it can be undone (M6; optional, no migration). */
+  ids: z
+    .object({ weighIns: z.array(id).default([]), workouts: z.array(id).default([]) })
+    .optional(),
 })
 
 /** AI weekly summary, stored with the aggregates it was written from (auditable, re-generable). */

@@ -44,9 +44,10 @@ Each milestone should be usable on its own. Check items off as they land.
 - [x] In-app nudges
 
 ## M6: Imports
-- [ ] Apple Health XML (streaming parse in a Web Worker)
-- [ ] Garmin / Fitbit CSV
-- [ ] Dedupe + undo import
+- [x] Apple Health export (`export.zip` or `export.xml`), streamed in a Web Worker: weigh-ins and workouts, including what Fitbit and other apps sync into Apple Health
+- [x] Dedupe + undo import
+- [ ] Steps and sleep from Apple Health (needs new tables, Dexie v3)
+- [ ] Garmin CSV / Google Takeout (Fitbit) if needed
 
 ## Later
 - PWA / offline install, photo food logging, encrypted Gist backup

@@ -26,3 +26,6 @@ Thumbs.db
 
 # claude local overrides
 .claude/settings.local.json
+# Apple Health export ZIPs (whole Health history) and unzipped GPX routes (home location)
+*.zip
+workout-routes/

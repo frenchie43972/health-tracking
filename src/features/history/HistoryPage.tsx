@@ -236,7 +236,10 @@ export function HistoryPage() {
                       onEdit={() =>
                         setEditing({ kind: 'workout', workout: w, drafts: [draftFromWorkout(w)] })
                       }
-                      onReparse={() => reparseWorkout(w)}
+                      // Imported workouts have no free text for the model to re-read.
+                      onReparse={
+                        w.promptVersion?.startsWith('import:') ? undefined : () => reparseWorkout(w)
+                      }
                       onDelete={() => {
                         if (confirm('Delete this workout?')) db.workouts.delete(w.id)
                       }}
@@ -307,7 +310,7 @@ function RowActions({
   label: string
   busy: boolean
   onEdit: () => void
-  onReparse: () => void
+  onReparse?: () => void
   onDelete: () => void
 }) {
   return (
@@ -315,9 +318,16 @@ function RowActions({
       <button className="link" aria-label={`Edit ${label}`} onClick={onEdit}>
         Edit
       </button>
-      <button className="link" aria-label={`Re-parse ${label}`} onClick={onReparse} disabled={busy}>
-        {busy ? 'Re-parsing…' : 'Re-parse'}
-      </button>
+      {onReparse && (
+        <button
+          className="link"
+          aria-label={`Re-parse ${label}`}
+          onClick={onReparse}
+          disabled={busy}
+        >
+          {busy ? 'Re-parsing…' : 'Re-parse'}
+        </button>
+      )}
       <button className="link danger-text" aria-label={`Delete ${label}`} onClick={onDelete}>
         Delete
       </button>

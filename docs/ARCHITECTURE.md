@@ -28,7 +28,7 @@ text ──► ai/parseFood | ai/parseWorkout     (messages.parse + Zod schema, 
 - `foodEntries`: id, timestamp, meal, rawText, items[] (name, qty, unit, grams, kcal, protein, carbs, fat, fiber, sodium, confidence, assumptions), modelId, promptVersion.
 - `workouts`: id, timestamp, rawText, type, durationMin, exercises[] (name, muscleGroups, sets[] of reps and load), intensity, met, kcalLow, kcalHigh, modelId, promptVersion.
 - `weighIns`: timestamp, kg, source (manual or import).
-- `imports`: file name, type, date, record counts (for dedupe and undo).
+- `imports`: file name, type, date, record counts, and (M6) the `ids` of the records added, so an import can be undone. Older records without `ids` can't be undone.
 - `savedFoods`: name and fixed nutrition, so repeat foods skip the LLM.
 - `weeklySummaries` (schema v2): weekStart, headline, wins, watchouts, suggestions, the exact aggregate `input` sent to the model, modelId, promptVersion. Included in the JSON backup; older backups without it still import.
 
@@ -101,4 +101,10 @@ FDC notes: the key is sent as the `api_key` query param (USDA's documented metho
 - `calc/goals.ts` is pure: progress for today and the week so far, workouts in the last 4 weeks, 7-day average weight (last weigh-in per day), and a weight trend (least-squares slope over 28 days; needs 4+ weigh-in days over 14+ calendar days).
 - Suggested calorie target = maintenance (Mifflin–St Jeor × activity factor) + pace × 7700 kcal/kg ÷ 7, never below resting energy or 1,200/1,500 kcal (women/men; NHLBI 1998, AHA/ACC/TOS 2013). Paces over ~1% of body weight a week are marked and disabled; targets below BMI 18.5 get a note. Protein guidance is 1.4–2.0 g/kg (ISSN 2017), using the weight at BMI 25 above BMI 30.
 - Nudges (`coaching/nudges.ts`) are deterministic templates over that progress, not LLM output: the numbers come from code and the wording is fixed, so they're instant, free and predictable. Time-aware (no protein shortfall before 2 pm, light-day check only in the evening), silent when nothing is logged, dismissible until the next day (dismissals in localStorage). The `nudge` model route stays unused for now.
+
+## Apple Health import (M6)
+
+- **Input:** the `export.zip` the iPhone Health app produces (or the `export.xml` inside it). Exports can run to several GB, so nothing loads the whole file. `src/import/appleHealth/zip.ts` reads the ZIP's central directory with `Blob.slice` (ZIP64 included) and streams the entry through the browser's `DecompressionStream`, so no ZIP library is needed. `scanner.ts` is a chunk-fed tag scanner that parses only body-mass `<Record>`s and `<Workout>`s (old attribute totals and the newer `<WorkoutStatistics>`; statistics nested in `<WorkoutActivity>` are skipped so they don't double-count) and skips the rest with a prefix check. All of this runs in a Web Worker (`worker.ts`).
+- **Plan, then confirm:** `plan.ts` is pure. It maps HealthKit activity types to app activities (unknown → `other`, indoor cycling → stationary) and computes burn with `estimateBurn` (intensity assumed moderate; pace from the recorded distance). The device's own active-energy figure goes into `assumptions` and is not used, so imported and logged workouts are estimated the same way. Dedupe: a weigh-in within 60 min of one already kept counts as the same weigh-in; a workout of the same kind (resistance/cardio/other) starting within 10 min, or overlapping at least half of the shorter one, counts as the same workout. Ids are deterministic (`ah-weight-<ts>`, `ah-workout-<ts>-<type>`), so importing the same file again adds nothing. Workouts before the first known weight are skipped and reported.
+- **Write and undo:** `apply.ts` writes in one transaction and records the ids. Undo deletes exactly those ids, including any later edits to them. Imported workouts have no free text, so History hides Re-parse for them. `rawText` leaves out the device name (often "<first name>'s iPhone").
 
