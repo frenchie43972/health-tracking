@@ -55,5 +55,5 @@ One person (the owner), on desktop and phone browsers. No accounts and no sharin
 ## Open questions
 
 - ~~USDA grounding?~~ **Decided:** yes. FoodData Central is the main source for nutrition numbers; LLM estimates are the flagged fallback.
-- ~~Model cost?~~ **Decided:** each task gets a right-sized model (see CLAUDE.md), and the owner's $100/month of credits covers it.
+- ~~Model cost?~~ **Decided:** each task gets a right-sized model (see CLAUDE.md).
 - Should optional encrypted backup go to a private GitHub Gist?
