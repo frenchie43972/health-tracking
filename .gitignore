@@ -1,0 +1,28 @@
+# deps / build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# env & secrets (the API key lives in the browser, never here)
+.env
+.env.*
+!.env.example
+
+# personal health data: never commit
+private/
+export.xml
+export_cda.xml
+apple_health_export/
+*.health-backup.json
+health-backup-*.json
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# claude local overrides
+.claude/settings.local.json
