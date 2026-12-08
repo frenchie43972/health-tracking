@@ -7,6 +7,8 @@ import { db } from '../../db/db'
 import { routes } from '../../router'
 import { __reloadSettings, updateSettings } from '../../settings/store'
 import { runWeeklySummary } from './summaryService'
+// Compile the lazy route (and Recharts) while the file loads, not inside a test's timeout.
+import './InsightsPage'
 
 vi.mock('./summaryService', () => ({
   runWeeklySummary: vi.fn(async (weekStart: number) => {
@@ -58,7 +60,6 @@ beforeEach(async () => {
   ])
 })
 
-// Recharts makes the lazy Insights route slow to compile on first use under parallel load.
 describe('Insights', { timeout: 15000 }, () => {
   it('averages logged days only', async () => {
     renderAt('/insights')

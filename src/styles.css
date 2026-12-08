@@ -662,3 +662,53 @@ details > summary {
   width: 100%;
   box-sizing: border-box;
 }
+
+/* Goals and nudges */
+.goal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 1rem;
+}
+.goal-card h2 {
+  margin-bottom: 0.25rem;
+}
+.goal-lines {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.goal-lines li {
+  margin: 2px 0;
+}
+.nudges {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.5rem;
+}
+.nudge {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.nudge:last-child {
+  border-bottom: 0;
+}
+.nudge > span:nth-child(2) {
+  flex: 1;
+}
+.nudge-icon {
+  width: 1.2rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+}
+.nudge-win .nudge-icon {
+  color: var(--accent);
+}
+.nudge-heads-up .nudge-icon {
+  color: var(--err);
+}

@@ -1,7 +1,6 @@
 import { createHashRouter, type RouteObject } from 'react-router-dom'
 import { AppShell } from './features/shell/AppShell'
 import { TodayPage } from './features/today/TodayPage'
-import { ComingSoon } from './features/shell/ComingSoon'
 
 // Routes that pull in the Anthropic SDK are lazy-loaded so the first paint stays small.
 export const routes: RouteObject[] = [
@@ -34,7 +33,9 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'goals',
-        element: <ComingSoon title="Goals" milestone="M5" blurb="Targets, progress and nudges." />,
+        lazy: async () => ({
+          Component: (await import('./features/goals/GoalsPage')).GoalsPage,
+        }),
       },
       {
         path: 'settings',

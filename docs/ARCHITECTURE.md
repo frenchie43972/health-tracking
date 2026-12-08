@@ -94,3 +94,11 @@ FDC notes: the key is sent as the `api_key` query param (USDA's documented metho
 - Caching: tools and the system prompt are byte-identical on every call and end at a cache breakpoint; today's date and units follow in a second system block. A second, rolling breakpoint sits on the newest message so earlier steps are read from cache.
 - History lives only in memory. The last few exchanges are re-sent for follow-ups, with their old lookup results replaced by a placeholder (the model looks again when needed).
 - `tests/fixtures/chat.json` fingerprints the prompt and tool definitions; a test fails if they change without a `CHAT_PROMPT_VERSION` bump.
+
+## Goals and nudges (M5)
+
+- Goals live in `profile.goals` (no schema migration: new optional field `weeklyChangeKg`): daily calories and protein, workouts per week, target weight, weekly pace. Edited on the Goals page; Settings no longer holds targets.
+- `calc/goals.ts` is pure: progress for today and the week so far, workouts in the last 4 weeks, 7-day average weight (last weigh-in per day), and a weight trend (least-squares slope over 28 days; needs 4+ weigh-in days over 14+ calendar days).
+- Suggested calorie target = maintenance (Mifflin–St Jeor × activity factor) + pace × 7700 kcal/kg ÷ 7, never below resting energy or 1,200/1,500 kcal (women/men; NHLBI 1998, AHA/ACC/TOS 2013). Paces over ~1% of body weight a week are marked and disabled; targets below BMI 18.5 get a note. Protein guidance is 1.4–2.0 g/kg (ISSN 2017), using the weight at BMI 25 above BMI 30.
+- Nudges (`coaching/nudges.ts`) are deterministic templates over that progress, not LLM output: the numbers come from code and the wording is fixed, so they're instant, free and predictable. Time-aware (no protein shortfall before 2 pm, light-day check only in the evening), silent when nothing is logged, dismissible until the next day (dismissals in localStorage). The `nudge` model route stays unused for now.
+

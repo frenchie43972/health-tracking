@@ -40,8 +40,8 @@ Each milestone should be usable on its own. Check items off as they land.
 - [x] Chat UI showing tool calls and the date ranges used
 
 ## M5: Goals and coaching
-- [ ] Goal definitions + progress
-- [ ] In-app nudges
+- [x] Goal definitions + progress
+- [x] In-app nudges
 
 ## M6: Imports
 - [ ] Apple Health XML (streaming parse in a Web Worker)

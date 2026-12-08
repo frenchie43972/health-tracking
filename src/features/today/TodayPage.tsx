@@ -8,9 +8,12 @@ import { activityLabel } from '../../calc/met'
 import { MealSchema, type FoodEntry, type UnitSystem, type Workout } from '../../schemas/records'
 import { useSettings } from '../../settings/store'
 import { formatSets } from '../../workouts/format'
+import { NudgeList } from '../goals/NudgeList'
+import { useGoals } from '../goals/useGoals'
 
 export function TodayPage() {
   const settings = useSettings()
+  const goalsState = useGoals()
   const profile = useLiveQuery(() => getProfile(), [])
   const weighIns = useLiveQuery(() => db.weighIns.count(), [])
   const [start, end] = useToday()
@@ -58,7 +61,7 @@ export function TodayPage() {
           {!goals.dailyKcal && !goals.dailyProteinG && (
             <>
               {' '}
-              · <Link to="/settings">Set daily targets</Link>
+              · <Link to="/goals">Set daily targets</Link>
             </>
           )}
         </p>
@@ -72,6 +75,15 @@ export function TodayPage() {
           + Log
         </Link>
       </div>
+
+      {goalsState.nudges.length > 0 && (
+        <div className="card" aria-label="Coaching">
+          <NudgeList nudges={goalsState.nudges} onDismiss={goalsState.dismiss} />
+          <Link to="/goals" className="small">
+            Goals and progress
+          </Link>
+        </div>
+      )}
 
       {entries && entries.length > 0 && <EntriesByMeal entries={entries} />}
       {workouts && workouts.length > 0 && (

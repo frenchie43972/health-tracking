@@ -26,6 +26,8 @@ export const GoalsSchema = z.object({
   dailyProteinG: nonNeg.max(1000).optional(),
   workoutsPerWeek: z.number().int().min(0).max(21).optional(),
   targetWeightKg: z.number().min(20).max(400).optional(),
+  /** Planned weight change per week (negative = loss). Bounded to a conservative range. */
+  weeklyChangeKg: z.number().min(-1).max(0.5).optional(),
 })
 
 export const ProfileSchema = z.object({
