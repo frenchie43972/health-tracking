@@ -9,15 +9,19 @@ Each milestone should be usable on its own. Check items off as they land.
 - [x] Claude client factory, model routing table, key test button
 - [x] GitHub Actions deploy workflow (not run until the repo is pushed and Pages is enabled)
 - [x] Fill in the real commands in CLAUDE.md
-- [ ] Code-split the bundle (currently ~940 kB / 250 kB gzip, mostly the SDK + Zod) — do with M1 when the Log page lands
+- [x] Code-split the bundle: Log/Settings lazy-load the SDK (first load ~161 kB gzip, was 252)
 
 ## M1: Food logging
-- [ ] `parseWith(task, …)` wrapper in src/ai: always sends `output_config.effort` from the route, calls `messages.parse`, runs `assertUsable`, accepts an `AbortSignal`; parsers store the response's `msg.model`, not the route's
-- [ ] USDA FoodData Central client (search + nutrient extraction) with cache in Dexie
-- [ ] Food parse schema + prompt + fixtures (items → FDC match → code-scaled nutrients)
-- [ ] Log screen: text box → preview with editable items → save
-- [ ] Today view: totals vs. targets
-- [ ] Saved foods (repeat items skip the LLM)
+- [x] `parseWith` wrapper (src/ai/parse.ts): route model + effort always sent, structured output, `assertUsable`, AbortSignal; records store the response's model
+- [x] USDA FoodData Central client (src/nutrition/fdc.ts) with 30-day IndexedDB cache, DEMO_KEY fallback
+- [x] Food pipeline (src/nutrition/analyzeFood.ts): split → FDC search → match → code-scaled nutrients; estimates flagged when unmatched
+- [x] Log screen: text → editable preview (grams rescale from density) → save
+- [x] Today view: totals vs. calorie/protein targets, entries by meal, delete
+- [x] Saved foods / favorites (skip the LLM)
+- [x] Eval: tests/fixtures/food.json + `npm run eval` (live, costs money)
+- [x] food-v2 after review: stated cooking fat as its own item, weight units converted in code, per-item USDA fallback, low-confidence matches → estimates, missing-nutrient notes, Today rolls over at midnight
+- [ ] Run the eval with a real key and tune prompts if anything fails
+- [ ] Branded foods (FDC Branded data uses per-serving labels; needs its own handling)
 
 ## M2: Workout logging
 - [ ] `calc/met.ts` with a cited MET table + BMR/TDEE
@@ -43,4 +47,4 @@ Each milestone should be usable on its own. Check items off as they land.
 - [ ] Dedupe + undo import
 
 ## Later
-- PWA / offline install, photo food logging, USDA grounding, encrypted Gist backup
+- PWA / offline install, photo food logging, encrypted Gist backup

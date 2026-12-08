@@ -74,13 +74,14 @@ npm run build      # tsc -b + vite build
 npm test           # vitest run (jsdom + fake-indexeddb; no network, AI calls are mocked)
 npm run lint       # eslint
 npm run format     # prettier
+npm run eval       # LIVE food-pipeline accuracy check vs tests/fixtures/food.json. Costs money; ask first.
+                   # Needs ANTHROPIC_API_KEY (env) and optionally FDC_API_KEY; `npm run eval -- rice banana` for a subset,
+                   # `-- --model claude-haiku-5-5 --effort medium` to compare routes.
 ```
-
-`npm run eval` (live-API parser fixtures, costs money) arrives with the first parser in M1.
 
 Deploy: pushing to `main` runs `.github/workflows/deploy.yml` (lint, test, build with `--base=/<repo>/`, deploy to Pages). One-time setup: repo Settings → Pages → Source: **GitHub Actions**.
 
-Testing notes: give each Dexie test its own DB name (`new HealthDB('test-x')`) and delete it afterwards. Forms keyed on `profile.updatedAt` remount after a save, so assert on their messages inside `waitFor`, not with `findBy…` + a separate expect.
+Testing notes: lazy routes (Log, Settings) compile on first use in Vitest, so the first `findBy…` on them needs `{ timeout: 5000 }`. Give each Dexie test its own DB name (`new HealthDB('test-x')`) and delete it afterwards. Forms keyed on `profile.updatedAt` remount after a save, so assert on their messages inside `waitFor`, not with `findBy…` + a separate expect.
 
 ## Working rules for agents
 

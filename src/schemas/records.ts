@@ -62,6 +62,8 @@ export const FoodItemSchema = z.object({
   sodiumMg: nonNeg.max(50000),
   source: NutrientSourceSchema,
   fdcId: z.number().int().positive().optional(),
+  /** USDA description of the matched entry, shown so the match can be checked. */
+  fdcDescription: z.string().optional(),
   confidence: ConfidenceSchema,
   assumptions: z.array(z.string()).default([]),
 })
@@ -134,6 +136,7 @@ export type Goals = z.infer<typeof GoalsSchema>
 export type WeighIn = z.infer<typeof WeighInSchema>
 export type FoodItem = z.infer<typeof FoodItemSchema>
 export type FoodEntry = z.infer<typeof FoodEntrySchema>
+export type Meal = z.infer<typeof MealSchema>
 export type Workout = z.infer<typeof WorkoutSchema>
 export type SavedFood = z.infer<typeof SavedFoodSchema>
 export type ImportRecord = z.infer<typeof ImportRecordSchema>

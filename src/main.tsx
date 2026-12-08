@@ -3,6 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router-dom'
 import { router } from './router'
 import './styles.css'
+import { purgeExpiredFdcCache } from './nutrition/fdc'
+
+void purgeExpiredFdcCache().catch(() => {})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

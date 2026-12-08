@@ -23,6 +23,16 @@ export function cmToFeetInches(cm: number): { feet: number; inches: number } {
   return { feet, inches }
 }
 
+/** Grams for a weight unit (g, oz, lb, kg and spellings), or undefined for anything else (incl. fl oz). */
+export function massUnitToGrams(quantity: number, unit: string): number | undefined {
+  const u = unit.trim().toLowerCase().replace(/\.$/, '')
+  if (['g', 'gram', 'grams', 'gm'].includes(u)) return quantity
+  if (['oz', 'ounce', 'ounces'].includes(u)) return ozToG(quantity)
+  if (['lb', 'lbs', 'pound', 'pounds'].includes(u)) return lbToKg(quantity) * 1000
+  if (['kg', 'kilogram', 'kilograms'].includes(u)) return quantity * 1000
+  return undefined
+}
+
 export const round = (n: number, places = 1): number => {
   const f = 10 ** places
   return Math.round(n * f) / f

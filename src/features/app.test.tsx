@@ -2,12 +2,12 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { router } from '../router'
+import { routes } from '../router'
 import { __reloadSettings, getSettings } from '../settings/store'
 import { db } from '../db/db'
 
 function renderAt(path: string) {
-  const r = createMemoryRouter(router.routes, { initialEntries: [path] })
+  const r = createMemoryRouter(routes, { initialEntries: [path] })
   return render(<RouterProvider router={r} />)
 }
 
@@ -28,7 +28,10 @@ describe('app shell', () => {
   it('saves an API key from Settings to localStorage only', async () => {
     const user = userEvent.setup()
     renderAt('/settings')
-    await user.type(await screen.findByLabelText('Anthropic API key'), 'test-key-not-real')
+    await user.type(
+      await screen.findByLabelText('Anthropic API key', {}, { timeout: 5000 }),
+      'test-key-not-real',
+    )
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(getSettings().anthropicApiKey).toBe('test-key-not-real')
     expect(localStorage.getItem('ht.settings.v1')).toContain('test-key-not-real')
@@ -37,7 +40,7 @@ describe('app shell', () => {
   it('saves profile and logs weight in imperial units', async () => {
     const user = userEvent.setup()
     renderAt('/settings')
-    await user.type(await screen.findByLabelText('Feet'), '5')
+    await user.type(await screen.findByLabelText('Feet', {}, { timeout: 5000 }), '5')
     await user.type(screen.getByLabelText('Inches'), '10')
     await user.type(screen.getByLabelText('Birth year'), '1985')
     await user.click(screen.getByRole('button', { name: 'Save profile' }))

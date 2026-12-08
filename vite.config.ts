@@ -10,6 +10,7 @@ const CSP = [
   "img-src 'self' data: blob:",
   "style-src 'self'",
   "object-src 'none'",
+  "form-action 'none'",
   "base-uri 'self'",
 ].join('; ')
 
@@ -17,7 +18,11 @@ const cspPlugin = (): Plugin => ({
   name: 'inject-csp',
   apply: 'build',
   transformIndexHtml: () => [
-    { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' },
+    {
+      tag: 'meta',
+      attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
+      injectTo: 'head-prepend',
+    },
   ],
 })
 

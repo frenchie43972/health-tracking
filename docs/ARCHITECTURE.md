@@ -68,3 +68,5 @@ text ─► Sonnet: items[] {name, grams, cookingMethod, addedFats[], fdcSearchQ
      ─► calc: nutrients = per100g × grams/100   (code, not the model)
      ─► unmatched items: LLM estimate, flagged source:"llm-estimate"
 ```
+
+FDC notes: the key is sent as the `api_key` query param (USDA's documented method; the `X-Api-Key` header fails the browser CORS preflight). Without a personal key the app uses USDA's public `DEMO_KEY` (very rate-limited). Search is restricted to Foundation, SR Legacy and Survey (FNDDS), whose values are per 100 g. Results are cached in IndexedDB (`fdcCache`) for 30 days. If USDA fails, all items fall back to flagged estimates with a warning instead of failing the whole entry.

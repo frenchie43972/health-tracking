@@ -1,13 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { localDayBounds, sumItems } from '../../calc/nutrition'
 import { db } from '../../db/db'
 import { getProfile } from '../../db/profile'
+import { MealSchema, type FoodEntry } from '../../schemas/records'
 import { useSettings } from '../../settings/store'
 
 export function TodayPage() {
   const settings = useSettings()
   const profile = useLiveQuery(() => getProfile(), [])
   const weighIns = useLiveQuery(() => db.weighIns.count(), [])
+  const [start, end] = useToday()
+  const entries = useLiveQuery(
+    () => db.foodEntries.where('timestamp').between(start, end, true, false).sortBy('timestamp'),
+    [start, end],
+  )
 
   const steps = [
     { done: !!settings.anthropicApiKey, label: 'Add your Anthropic API key' },
@@ -22,11 +30,37 @@ export function TodayPage() {
     { done: (weighIns ?? 0) > 0, label: 'Log your current weight (used for calorie burn)' },
   ]
   const remaining = steps.filter((s) => !s.done).length
+  const totals = sumItems((entries ?? []).flatMap((e) => e.items))
+  const goals = profile?.goals ?? {}
 
   return (
     <section>
       <h1>Today</h1>
-      {remaining > 0 ? (
+
+      <div className="card">
+        <div className="stats">
+          <Stat label="Calories" value={totals.kcal} unit="kcal" target={goals.dailyKcal} />
+          <Stat label="Protein" value={totals.proteinG} unit="g" target={goals.dailyProteinG} />
+          <Stat label="Carbs" value={totals.carbsG} unit="g" />
+          <Stat label="Fat" value={totals.fatG} unit="g" />
+        </div>
+        <p className="small">
+          Fiber {totals.fiberG} g · Sodium {totals.sodiumMg} mg
+          {!goals.dailyKcal && !goals.dailyProteinG && (
+            <>
+              {' '}
+              · <Link to="/settings">Set daily targets</Link>
+            </>
+          )}
+        </p>
+        <Link to="/log" className="button">
+          + Log food
+        </Link>
+      </div>
+
+      {entries && entries.length > 0 && <EntriesByMeal entries={entries} />}
+
+      {remaining > 0 && (
         <div className="card">
           <h2>Finish setup</h2>
           <ul className="checklist">
@@ -36,15 +70,116 @@ export function TodayPage() {
               </li>
             ))}
           </ul>
-          <Link to="/settings" className="button">
+          <Link to="/settings" className="button secondary-button">
             Open Settings
           </Link>
-        </div>
-      ) : (
-        <div className="card muted">
-          <p>Setup complete. Food and workout logging arrive in M1–M2.</p>
         </div>
       )}
     </section>
   )
+}
+
+function Stat({
+  label,
+  value,
+  unit,
+  target,
+}: {
+  label: string
+  value: number
+  unit: string
+  target?: number
+}) {
+  const pct = target ? Math.min(100, Math.round((value / target) * 100)) : undefined
+  return (
+    <div className="stat">
+      <span className="stat-label">{label}</span>
+      <span className="stat-value">
+        {value}
+        <small>
+          {' '}
+          {target ? `/ ${target} ` : ''}
+          {unit}
+        </small>
+      </span>
+      {pct !== undefined && (
+        <div
+          className="meter"
+          role="meter"
+          aria-label={`${label} progress`}
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function EntriesByMeal({ entries }: { entries: FoodEntry[] }) {
+  return (
+    <div className="card">
+      <h2>Food today</h2>
+      {MealSchema.options.map((meal) => {
+        const list = entries.filter((e) => e.meal === meal)
+        if (list.length === 0) return null
+        const t = sumItems(list.flatMap((e) => e.items))
+        return (
+          <div key={meal} className="meal-group">
+            <h3>
+              {meal[0]!.toUpperCase() + meal.slice(1)}{' '}
+              <span className="small">
+                {t.kcal} kcal · {t.proteinG} g protein
+              </span>
+            </h3>
+            <ul className="entry-list">
+              {list.map((e) => {
+                const et = sumItems(e.items)
+                return (
+                  <li key={e.id}>
+                    <span>
+                      {e.items.map((i) => i.name.split(',')[0]).join(', ')}{' '}
+                      <span className="small">
+                        {et.kcal} kcal · {et.proteinG} g P
+                      </span>
+                    </span>
+                    <button
+                      className="link danger-text"
+                      aria-label={`Delete ${e.rawText}`}
+                      onClick={() => {
+                        if (confirm('Delete this entry?')) db.foodEntries.delete(e.id)
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Today's [start, end) in local time, rolling over at midnight and when the tab wakes up. */
+function useToday(): [number, number] {
+  const [bounds, setBounds] = useState(() => localDayBounds())
+  useEffect(() => {
+    const refresh = () => {
+      const next = localDayBounds()
+      setBounds((cur) => (cur[0] === next[0] ? cur : next))
+    }
+    // Timers can be throttled or paused in background tabs, so also check on visibility.
+    const timer = setTimeout(refresh, Math.max(1000, bounds[1] - Date.now() + 1000))
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [bounds])
+  return bounds
 }

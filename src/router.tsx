@@ -1,11 +1,10 @@
-import { createHashRouter } from 'react-router-dom'
+import { createHashRouter, type RouteObject } from 'react-router-dom'
 import { AppShell } from './features/shell/AppShell'
 import { TodayPage } from './features/today/TodayPage'
-import { SettingsPage } from './features/settings/SettingsPage'
 import { ComingSoon } from './features/shell/ComingSoon'
 
-// Hash routing: GitHub Pages has no SPA fallback, so /#/settings is used rather than /settings.
-export const router = createHashRouter([
+// Routes that pull in the Anthropic SDK are lazy-loaded so the first paint stays small.
+export const routes: RouteObject[] = [
   {
     path: '/',
     element: <AppShell />,
@@ -13,13 +12,7 @@ export const router = createHashRouter([
       { index: true, element: <TodayPage /> },
       {
         path: 'log',
-        element: (
-          <ComingSoon
-            title="Log"
-            milestone="M1–M2"
-            blurb="Describe a meal or workout in plain English."
-          />
-        ),
+        lazy: async () => ({ Component: (await import('./features/log/LogPage')).LogPage }),
       },
       {
         path: 'history',
@@ -47,7 +40,15 @@ export const router = createHashRouter([
         path: 'goals',
         element: <ComingSoon title="Goals" milestone="M5" blurb="Targets, progress and nudges." />,
       },
-      { path: 'settings', element: <SettingsPage /> },
+      {
+        path: 'settings',
+        lazy: async () => ({
+          Component: (await import('./features/settings/SettingsPage')).SettingsPage,
+        }),
+      },
     ],
   },
-])
+]
+
+// Hash routing: GitHub Pages has no SPA fallback, so /#/settings is used rather than /settings.
+export const router = createHashRouter(routes)

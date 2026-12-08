@@ -58,6 +58,8 @@ function ProfileForm({
   const [sex, setSex] = useState<Sex | ''>(profile.sex ?? '')
   const [activity, setActivity] = useState<ActivityLevel>(profile.activityLevel)
   const [weight, setWeight] = useState('')
+  const [kcalTarget, setKcalTarget] = useState(profile.goals.dailyKcal?.toString() ?? '')
+  const [proteinTarget, setProteinTarget] = useState(profile.goals.dailyProteinG?.toString() ?? '')
 
   // Convert the height being edited when switching units.
   function switchUnits(next: UnitSystem) {
@@ -91,10 +93,18 @@ function ProfileForm({
         birthYear: num(birthYear),
         sex: sex || undefined,
         activityLevel: activity,
+        goals: {
+          ...profile.goals,
+          dailyKcal: num(kcalTarget),
+          dailyProteinG: num(proteinTarget),
+        },
       })
       setMsg({ ok: true, text: 'Profile saved.' })
     } catch {
-      setMsg({ ok: false, text: 'Some values are out of range. Check height and birth year.' })
+      setMsg({
+        ok: false,
+        text: 'Some values are out of range. Check height, birth year and targets.',
+      })
     }
   }
 
@@ -180,6 +190,24 @@ function ProfileForm({
               </option>
             ))}
           </select>
+        </label>
+        <label className="field">
+          <span>Daily calorie target (kcal)</span>
+          <input
+            inputMode="numeric"
+            value={kcalTarget}
+            onChange={(e) => setKcalTarget(e.target.value)}
+            placeholder="optional"
+          />
+        </label>
+        <label className="field">
+          <span>Daily protein target (g)</span>
+          <input
+            inputMode="numeric"
+            value={proteinTarget}
+            onChange={(e) => setProteinTarget(e.target.value)}
+            placeholder="optional"
+          />
         </label>
       </div>
       <button onClick={save}>Save profile</button>
