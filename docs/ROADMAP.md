@@ -20,7 +20,7 @@ Each milestone should be usable on its own. Check items off as they land.
 - [x] Saved foods / favorites (skip the LLM)
 - [x] Eval: tests/fixtures/food.json + `npm run eval` (live, costs money)
 - [x] food-v2 after review: stated cooking fat as its own item, weight units converted in code, per-item USDA fallback, low-confidence matches → estimates, missing-nutrient notes, Today rolls over at midnight
-- [ ] Run the eval with a real key and tune prompts if anything fails
+- [x] Run the eval with a real key: 11/11 on Sonnet 5.5 (low), food-v2, all items USDA-matched (2026-12-08). Added retries for USDA's intermittent empty HTTP 400s
 - [ ] Branded foods (FDC Branded data uses per-serving labels; needs its own handling)
 
 ## M2: Workout logging

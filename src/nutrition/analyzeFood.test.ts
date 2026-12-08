@@ -248,7 +248,7 @@ describe('analyzeFood', () => {
     const { ai } = fakeAi([{ ...split, items: split.items.slice(0, 2) }, match])
     const partial = vi.fn(async (url: string | URL | Request) => {
       const q = new URL(String(url)).searchParams.get('query')!
-      if (q === 'egg whole fried') return new Response('{}', { status: 500 })
+      if (q === 'egg whole fried') return new Response('{}', { status: 403 })
       return new Response(JSON.stringify({ foods: fdcByQuery[q] ?? [] }), { status: 200 })
     })
     const r = await analyzeFood('…', { ai, fdc: { database, fetchImpl: partial } })

@@ -122,6 +122,30 @@ export interface FdcSearchOptions {
   database?: HealthDB
   fetchImpl?: typeof fetch
   now?: number
+  /** Delays before each retry of a transient USDA error (default 400 ms, 1200 ms). */
+  retryDelaysMs?: number[]
+}
+
+/**
+ * USDA's search endpoint intermittently answers valid queries with an empty HTTP 400 (seen in
+ * the live eval: the same query alternates 200/400). Treat 400 and 5xx as transient and retry.
+ * 403 (bad key) and 429 (rate limit) are not retried.
+ */
+const TRANSIENT = new Set([400, 500, 502, 503, 504])
+
+function sleep(ms: number, signal?: AbortSignal) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason)
+    const t = setTimeout(resolve, ms)
+    signal?.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(t)
+        reject(signal.reason)
+      },
+      { once: true },
+    )
+  })
 }
 
 /** Delete cache rows past their TTL (they're a local trace of what was eaten). */
@@ -169,9 +193,15 @@ export async function searchFoods(
     dataType: DATA_TYPES,
     pageSize: String(pageSize),
   })
-  const res = await (opts.fetchImpl ?? fetch)(`${BASE}/foods/search?${params}`, {
-    signal: opts.signal,
-  })
+  const url = `${BASE}/foods/search?${params}`
+  const doFetch = opts.fetchImpl ?? fetch
+  const delays = opts.retryDelaysMs ?? [400, 1200]
+  let res = await doFetch(url, { signal: opts.signal })
+  for (const ms of delays) {
+    if (res.ok || !TRANSIENT.has(res.status)) break
+    await sleep(ms, opts.signal)
+    res = await doFetch(url, { signal: opts.signal })
+  }
   if (!res.ok) {
     if (res.status === 429)
       throw new FdcError(
@@ -181,7 +211,7 @@ export async function searchFoods(
         429,
       )
     if (res.status === 403) throw new FdcError('USDA rejected the FDC API key.', 403)
-    throw new FdcError(`USDA FoodData Central error (${res.status}).`, res.status)
+    throw new FdcError(`USDA FoodData Central error (${res.status}) after retries.`, res.status)
   }
   const body = SearchResponseSchema.parse(await res.json())
   const candidates = body.foods.map(toCandidate)

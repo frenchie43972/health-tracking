@@ -139,4 +139,30 @@ describe('searchFoods', () => {
     expect(err).toBeInstanceOf(FdcError)
     expect(err.message).toMatch(/Add your free FDC key/)
   })
+
+  it('retries transient USDA errors (empty 400s, 5xx) but not 403/429', async () => {
+    const flaky = vi
+      .fn()
+      .mockImplementationOnce(async () => new Response('', { status: 400 }))
+      .mockImplementationOnce(async () => new Response('', { status: 503 }))
+      .mockImplementation(async () => new Response(JSON.stringify(fdcResponse), { status: 200 }))
+    const r = await searchFoods('egg', { database: db, fetchImpl: flaky, retryDelaysMs: [0, 0] })
+    expect(r).toHaveLength(2)
+    expect(flaky).toHaveBeenCalledTimes(3)
+
+    const always400 = vi.fn().mockImplementation(async () => new Response('', { status: 400 }))
+    const err = await searchFoods('rice', {
+      database: db,
+      fetchImpl: always400,
+      retryDelaysMs: [0, 0],
+    }).catch((e) => e)
+    expect(err).toBeInstanceOf(FdcError)
+    expect(always400).toHaveBeenCalledTimes(3)
+
+    const limited = vi.fn().mockImplementation(async () => new Response('', { status: 429 }))
+    await searchFoods('oat', { database: db, fetchImpl: limited, retryDelaysMs: [0, 0] }).catch(
+      () => {},
+    )
+    expect(limited).toHaveBeenCalledTimes(1)
+  })
 })
