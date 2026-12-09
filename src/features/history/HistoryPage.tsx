@@ -5,7 +5,7 @@ import { sumItems } from '../../calc/nutrition'
 import { addDays, startOfDay } from '../../calc/trends'
 import { db, newId } from '../../db/db'
 import { getProfile, weightAt } from '../../db/profile'
-import type { FoodEntry, FoodItem, Workout } from '../../schemas/records'
+import { foodEntryLabel, type FoodEntry, type FoodItem, type Workout } from '../../schemas/records'
 import { draftFromWorkout, toWorkoutRecord, type WorkoutDraft } from '../../workouts/analyzeWorkout'
 import { formatSets } from '../../workouts/format'
 import { FoodPreview } from '../log/FoodPreview'
@@ -190,16 +190,17 @@ export function HistoryPage() {
                   <li key={e.id} className="history-row">
                     <div className="history-line">
                       <span>
-                        <span className="badge">{e.meal}</span> {e.rawText}{' '}
+                        <span className="badge">{e.meal}</span> {foodEntryLabel(e)}{' '}
                         <span className="small">
                           {et.kcal} kcal · {et.proteinG} g P
                         </span>
                       </span>
                       <RowActions
-                        label={e.rawText}
+                        label={foodEntryLabel(e)}
                         busy={busyId === e.id}
                         onEdit={() => setEditing({ kind: 'food', entry: e, items: e.items })}
-                        onReparse={() => reparseFood(e)}
+                        // Photo entries: the photo isn't kept, so there's nothing to re-read.
+                        onReparse={e.inputKind === 'photo' ? undefined : () => reparseFood(e)}
                         onDelete={() => {
                           if (confirm('Delete this entry?')) db.foodEntries.delete(e.id)
                         }}

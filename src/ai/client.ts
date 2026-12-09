@@ -70,7 +70,8 @@ function apiMessage(err: InstanceType<typeof Anthropic.APIError>): string {
 /** Map errors to messages a person can act on. Most specific classes first. */
 export function describeAiError(err: unknown): string {
   if (err instanceof MissingApiKeyError) return err.message
-  if (err instanceof AiRefusalError) return 'The model declined this request. Try rewording it.'
+  if (err instanceof AiRefusalError)
+    return 'The model declined this request. Try rewording it, or for a photo, try another photo or describe the meal in text.'
   if (err instanceof AiTruncatedError)
     return 'The response was cut off. Try a shorter description, or split it into parts.'
   if (err instanceof AiParseError) return "Couldn't understand the model's response. Try again."

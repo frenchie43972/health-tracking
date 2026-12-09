@@ -5,7 +5,13 @@ import { localDayBounds, sumItems } from '../../calc/nutrition'
 import { db } from '../../db/db'
 import { getProfile } from '../../db/profile'
 import { activityLabel } from '../../calc/met'
-import { MealSchema, type FoodEntry, type UnitSystem, type Workout } from '../../schemas/records'
+import {
+  MealSchema,
+  foodEntryLabel,
+  type FoodEntry,
+  type UnitSystem,
+  type Workout,
+} from '../../schemas/records'
 import { useSettings } from '../../settings/store'
 import { formatSets } from '../../workouts/format'
 import { NudgeList } from '../goals/NudgeList'
@@ -177,7 +183,7 @@ function EntriesByMeal({ entries }: { entries: FoodEntry[] }) {
                     </span>
                     <button
                       className="link danger-text"
-                      aria-label={`Delete ${e.rawText}`}
+                      aria-label={`Delete ${foodEntryLabel(e)}`}
                       onClick={() => {
                         if (confirm('Delete this entry?')) db.foodEntries.delete(e.id)
                       }}

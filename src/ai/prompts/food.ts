@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 /**
  * Food parsing prompts + output schemas. Bump FOOD_PROMPT_VERSION whenever either the
- * prompts or the schemas change, and update tests/fixtures/food.json.
+ * prompts or the schemas change, and update tests/fixtures/food.json. The photo prompt
+ * (FOOD_PHOTO_PROMPT_VERSION, below) has its own version and includes this one.
  *
  * Output schemas avoid numeric bounds and .int() (structured outputs constrain shape; bounds
  * are enforced afterwards in code / FoodItemSchema).
@@ -124,4 +125,46 @@ export interface MatchInputItem {
 
 export function foodMatchUser(items: MatchInputItem[], fatListedSeparately: boolean): string {
   return `Entry: ${JSON.stringify({ fatListedSeparately })}\nItems and USDA candidates (JSON):\n${JSON.stringify(items, null, 1)}`
+}
+
+/**
+ * Photo variant of the split step: the text prompt plus a Photos section, same output schema.
+ * It embeds FOOD_SPLIT_SYSTEM, so its version includes FOOD_PROMPT_VERSION: changing the text
+ * prompt changes photo records' version too. Bump the photo part when the Photos section changes.
+ * There is no photo eval yet (meal photos can't be committed unless public-domain).
+ */
+export const FOOD_PHOTO_PROMPT_VERSION = `food-photo-v1+${FOOD_PROMPT_VERSION}`
+
+export const FOOD_PHOTO_SPLIT_SYSTEM = `${FOOD_SPLIT_SYSTEM}
+
+Photos:
+- The entry may be a photo of a meal instead of text, with or without a short caption. The rules above still apply, with these changes.
+- What was eaten: assume the photo shows everything one person is about to eat. The caption overrides the photo: follow it for foods, amounts, cooking fat, sharing, leftovers or seconds ("ate half", "shared with 2").
+- Amounts: "exactly what the person said" applies only to amounts in the caption. Otherwise describe the visible portion in household units (cup, piece, slice, medium, tbsp), never g or oz; use g or oz only when the caption or a readable label states the weight. grams is your estimate of the edible weight; exclude visible bones, shells, peels and cores.
+- Sizing: judge portions against several cues, such as utensils, hands, cans, cups and packaging, allowing for camera angle and perspective. Plates vary (side plates 7–9 in, dinner plates 9–12 in), so don't rely on the plate alone. Add an assumption naming the cue you used for each item ("about 1 cup, judged against the fork").
+- Cooking fat you can't see: only list fat as its own item if the caption mentions it or it is clearly visible (a pat of butter, a pool of oil, dressing). Otherwise fold the likely preparation into the food (e.g. "roasted") and note it. If the meal looks like restaurant or takeout food, assume restaurant-typical fat in that preparation and say so.
+- Hidden or ambiguous foods (sauces, what's inside a wrap or bowl): make the most likely guess and say so in assumptions.
+- Drinks: estimate the volume from the glass or cup. Where the photo can't tell (diet or regular soda, milk fat level, sugar), pick the most common default and say so.
+- Packaged food: if a label or package is readable, size the portion from the package or its net weight; assume the whole visible package was eaten unless the caption says otherwise, and say so.
+- If the photo shows no food or drink, return an empty items list and explain briefly in note.`
+
+export function foodPhotoUser(
+  image: { mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string },
+  caption: string,
+) {
+  return [
+    {
+      type: 'image' as const,
+      source: { type: 'base64' as const, media_type: image.mediaType, data: image.base64 },
+    },
+    {
+      type: 'text' as const,
+      text: caption.trim()
+        ? `Photo of a meal. Caption from the person:
+"""
+${caption.trim()}
+"""`
+        : 'Photo of a meal. No caption.',
+    },
+  ]
 }

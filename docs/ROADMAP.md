@@ -22,6 +22,8 @@ Each milestone should be usable on its own. Check items off as they land.
 - [x] food-v2 after review: stated cooking fat as its own item, weight units converted in code, per-item USDA fallback, low-confidence matches → estimates, missing-nutrient notes, Today rolls over at midnight
 - [x] Run the eval with a real key: 11/11 on Sonnet 5.5 (low), food-v2, all items USDA-matched (2026-12-08). Added retries for USDA's intermittent empty HTTP 400s
 - [ ] Branded foods (FDC Branded data uses per-serving labels; needs its own handling)
+- [x] Log food from a photo (`food-photo-v1`): the photo is shrunk in the browser (EXIF stripped), Claude lists the items and estimates portions, then the same USDA match path runs. Photo portions are never rated high confidence. The photo isn't stored.
+- [ ] Photo eval: a few public-domain meal photos with expected items and gram ranges
 
 ## M2: Workout logging
 - [x] `calc/met.ts` with a cited MET table (2011 Compendium; codes checked by health-math review) + Mifflin–St Jeor BMR/TDEE (`calc/energy.ts`)
@@ -50,4 +52,4 @@ Each milestone should be usable on its own. Check items off as they land.
 - [ ] Garmin CSV / Google Takeout (Fitbit) if needed
 
 ## Later
-- PWA / offline install, photo food logging, encrypted Gist backup
+- PWA / offline install, encrypted Gist backup

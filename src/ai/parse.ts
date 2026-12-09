@@ -6,8 +6,8 @@ import type { TaskName, TaskRoute } from './models'
 
 export interface ParseRequest<S extends z.ZodType> {
   system: string
-  /** Volatile content (user text, today's date) goes here, after the stable system prompt. */
-  user: string
+  /** Volatile content (user text, a photo, today's date) goes here, after the stable system prompt. */
+  user: string | Anthropic.ContentBlockParam[]
   schema: S
   maxTokens?: number
   signal?: AbortSignal

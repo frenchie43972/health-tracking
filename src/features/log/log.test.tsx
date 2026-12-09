@@ -35,6 +35,15 @@ const result: AnalyzeFoodResult = {
 vi.mock('./foodService', () => ({
   runAnalyzeFood: vi.fn(async () => result),
 }))
+// jsdom has no image decoding; the real downscaler is exercised in the browser.
+vi.mock('./photo', () => ({
+  PhotoError: class extends Error {},
+  preparePhoto: vi.fn(async () => ({
+    mediaType: 'image/jpeg',
+    base64: 'AAAA',
+    previewUrl: 'data:image/jpeg;base64,AAAA',
+  })),
+}))
 
 function renderAt(path: string) {
   return render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
@@ -103,5 +112,27 @@ describe('food logging', () => {
     await user.click(await screen.findByRole('button', { name: '+ Chicken lunch' }))
     expect(await screen.findByText('Favorite')).toBeInTheDocument()
     expect(runAnalyzeFood).not.toHaveBeenCalled()
+  })
+
+  it('analyzes a photo with an optional caption and saves what the AI saw', async () => {
+    const { runAnalyzeFood } = await import('./foodService')
+    const user = userEvent.setup()
+    renderAt('/log')
+    await user.upload(
+      await screen.findByTestId('food-photo', {}, { timeout: 5000 }),
+      new File(['x'], 'meal.jpg', { type: 'image/jpeg' }),
+    )
+    expect(await screen.findByAltText('Meal photo to analyze')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Anything to add? (optional)'), 'no oil')
+    await user.click(screen.getByRole('button', { name: 'Analyze' }))
+    expect(vi.mocked(runAnalyzeFood)).toHaveBeenLastCalledWith(
+      { image: { mediaType: 'image/jpeg', base64: 'AAAA' }, caption: 'no oil' },
+      expect.anything(),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Save entry' }))
+    await waitFor(async () => expect(await db.foodEntries.count()).toBe(1))
+    const [entry] = await db.foodEntries.toArray()
+    expect(entry).toMatchObject({ rawText: 'no oil', inputKind: 'photo' })
+    expect(screen.queryByAltText('Meal photo to analyze')).toBeNull()
   })
 })

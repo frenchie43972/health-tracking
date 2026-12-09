@@ -81,7 +81,16 @@ export const FoodEntrySchema = z.object({
   items: z.array(FoodItemSchema),
   modelId: z.string().optional(),
   promptVersion: z.string().optional(),
+  /** "photo": parsed from a meal photo (not stored); rawText is then the optional caption. */
+  inputKind: z.enum(['text', 'photo']).optional(),
 })
+
+/** What to call an entry in lists: the typed text, or for photos the items found. */
+export function foodEntryLabel(e: Pick<FoodEntry, 'rawText' | 'items' | 'inputKind'>): string {
+  if (e.inputKind !== 'photo') return e.rawText
+  const names = e.items.map((i) => i.name.split(',')[0]).join(', ') || 'Meal photo'
+  return `📷 ${names}${e.rawText ? ` (${e.rawText})` : ''}`
+}
 
 export const SetSchema = z.object({
   reps: z.number().int().nonnegative().max(1000).optional(),

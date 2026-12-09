@@ -297,4 +297,25 @@ describe('analyzeFood', () => {
     const r2 = await analyzeFood('my car', { ai, fdc: { database, fetchImpl } })
     expect(r2).toMatchObject({ items: [], note: 'That is not food.' })
   })
+
+  it('reads a photo with the photo prompt, sends the image first, and caps confidence', async () => {
+    const { ai, parse } = fakeAi([split, match])
+    const r = await analyzeFood(
+      { image: { mediaType: 'image/jpeg', base64: 'AAAA' }, caption: 'cooked in no oil' },
+      { ai, fdcKey: 'k', fdc: { database, fetchImpl } },
+    )
+    expect(r.promptVersion).toBe('food-photo-v1+food-v2')
+    const req = parse.mock.calls[0]![0]
+    expect(req.system).toContain('Photos:')
+    const [img, text] = req.messages[0].content
+    expect(img).toEqual({
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/jpeg', data: 'AAAA' },
+    })
+    expect(text.text).toContain('cooked in no oil')
+    // Same USDA math as text entries, but no portion read off a photo is "high" confidence.
+    expect(r.items[0]).toMatchObject({ source: 'usda', fdcId: 171477, confidence: 'medium' })
+    expect(r.items.every((i) => i.confidence !== 'high')).toBe(true)
+    expect(r.items.every((i) => i.assumptions[0] === 'Portion estimated from the photo')).toBe(true)
+  })
 })

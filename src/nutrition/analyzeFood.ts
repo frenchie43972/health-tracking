@@ -4,11 +4,14 @@ import { massUnitToGrams } from '../calc/units'
 import { parseWith, type AiDeps } from '../ai/parse'
 import {
   FOOD_MATCH_SYSTEM,
+  FOOD_PHOTO_PROMPT_VERSION,
+  FOOD_PHOTO_SPLIT_SYSTEM,
   FOOD_PROMPT_VERSION,
   FOOD_SPLIT_SYSTEM,
   FoodMatchSchema,
   FoodSplitSchema,
   foodMatchUser,
+  foodPhotoUser,
   foodSplitUser,
   type FoodMatch,
   type FoodSplit,
@@ -38,22 +41,54 @@ export interface AnalyzeFoodResult {
 
 type SplitItem = FoodSplit['items'][number]
 
+/** A meal photo (already downscaled and JPEG-encoded) plus an optional caption. */
+export interface FoodPhoto {
+  image: { mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; base64: string }
+  caption: string
+}
+
+/** Portions read off a photo are guesses: never rate them "high", and say where they came from. */
+const PHOTO_NOTE = 'Portion estimated from the photo'
+
 /**
  * text → items (Claude) → USDA candidates (FDC search) → best match (Claude) → nutrients (code).
  * Items without a good USDA match keep the model's estimate, flagged source "llm-estimate".
  */
 export async function analyzeFood(
-  text: string,
+  input: string | FoodPhoto,
   opts: AnalyzeFoodOptions,
 ): Promise<AnalyzeFoodResult> {
+  const photo = typeof input !== 'string'
   const split = await parseWith(opts.ai, {
-    system: FOOD_SPLIT_SYSTEM,
-    user: foodSplitUser(text),
+    system: photo ? FOOD_PHOTO_SPLIT_SYSTEM : FOOD_SPLIT_SYSTEM,
+    user: photo ? foodPhotoUser(input.image, input.caption) : foodSplitUser(input),
     schema: FoodSplitSchema,
     signal: opts.signal,
   })
-  const splitItems = split.data.items
-  const base = { note: split.data.note, modelId: split.model, promptVersion: FOOD_PROMPT_VERSION }
+  const base = {
+    note: split.data.note,
+    modelId: split.model,
+    promptVersion: photo ? FOOD_PHOTO_PROMPT_VERSION : FOOD_PROMPT_VERSION,
+  }
+  const result = await finishAnalysis(split.data.items, base, opts)
+  if (!photo) return result
+  return {
+    ...result,
+    items: result.items.map((i) => ({
+      ...i,
+      confidence: i.confidence === 'high' ? 'medium' : i.confidence,
+      assumptions: i.assumptions.includes(PHOTO_NOTE)
+        ? i.assumptions
+        : [PHOTO_NOTE, ...i.assumptions],
+    })),
+  }
+}
+
+async function finishAnalysis(
+  splitItems: SplitItem[],
+  base: Pick<AnalyzeFoodResult, 'note' | 'modelId' | 'promptVersion'>,
+  opts: AnalyzeFoodOptions,
+): Promise<AnalyzeFoodResult> {
   if (splitItems.length === 0) return { ...base, items: [] }
 
   // Weight-based amounts: grams computed in code, not trusted to the model.
