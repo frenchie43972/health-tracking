@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { describeAiError } from '../../ai/client'
-import { mealForTime } from '../../calc/nutrition'
+import { mealForTime, sumItems } from '../../calc/nutrition'
 import { db, newId } from '../../db/db'
 import { MealSchema, type FoodItem, type Meal } from '../../schemas/records'
 import { useSettings } from '../../settings/store'
+import { MEAL_ICON, mealName } from '../ui/meals'
 import { FoodPreview } from './FoodPreview'
 import { runAnalyzeFood } from './foodService'
 import { PhotoError, preparePhoto } from './photo'
@@ -122,7 +123,8 @@ export function FoodLogger() {
     setDraft(null)
     setText('')
     setPhoto(null)
-    setSaved(`Saved to ${meal}.`)
+    const t = sumItems(items)
+    setSaved(`Saved to ${meal}: +${t.proteinG} g protein, ${t.kcal} kcal`)
   }
 
   async function saveFavorite(name: string, items: FoodItem[]) {
@@ -131,35 +133,28 @@ export function FoodLogger() {
 
   return (
     <>
-      <div className="card">
+      <div className={`card composer${busy ? ' is-busy' : ''}`}>
         {!settings.anthropicApiKey && (
           <p className="err">
             Add your Anthropic API key in <Link to="/settings">Settings</Link> to analyze food.
           </p>
         )}
-        <div className="row">
-          <button
-            className="secondary"
-            onClick={() => photoInputRef.current?.click()}
-            disabled={busy || photoBusy}
-          >
-            {photoBusy ? 'Opening photo…' : photo ? 'Change photo' : '📷 Add a photo'}
-          </button>
-          <input
-            ref={photoInputRef}
-            type="file"
-            accept="image/*"
-            hidden
-            data-testid="food-photo"
-            onChange={(e) => onPhoto(e.target.files?.[0])}
-          />
-          {photo && (
-            <button className="link" onClick={() => setPhoto(null)} disabled={busy}>
-              Remove photo
-            </button>
-          )}
-        </div>
-        {photo && <img className="food-photo" src={photo.previewUrl} alt="Meal photo to analyze" />}
+
+        {photo && (
+          <div className={`photo-frame${busy ? ' scanning' : ''}`}>
+            <img className="food-photo" src={photo.previewUrl} alt="Meal photo to analyze" />
+            {!busy && (
+              <button
+                className="photo-remove"
+                aria-label="Remove photo"
+                onClick={() => setPhoto(null)}
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="field">
           <label htmlFor="food-text">
             {photo ? 'Anything to add? (optional)' : 'What did you eat?'}
@@ -175,38 +170,58 @@ export function FoodLogger() {
             placeholder={
               photo
                 ? 'e.g. cooked in 1 tbsp olive oil, ate about half the rice'
-                : '6 oz skinless chicken breast with two medium eggs over easy'
+                : '6 oz chicken breast, a cup of rice and a protein shake'
             }
           />
         </div>
-        <div className="grid2">
-          <label className="field">
-            <span>When</span>
+
+        <div className="composer-tools">
+          <button
+            className="secondary photo-button"
+            onClick={() => photoInputRef.current?.click()}
+            disabled={busy || photoBusy}
+          >
+            <span aria-hidden>📷</span>{' '}
+            {photoBusy ? 'Opening…' : photo ? 'Change photo' : 'Add a photo'}
+          </button>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            data-testid="food-photo"
+            onChange={(e) => onPhoto(e.target.files?.[0])}
+          />
+          <label className="when">
+            <span className="sr-only">When</span>
             <input
               type="datetime-local"
               value={when}
               onChange={(e) => onWhenChange(e.target.value)}
             />
           </label>
-          <label className="field">
-            <span>Meal</span>
-            <select
-              value={meal}
-              onChange={(e) => {
-                setMeal(e.target.value as Meal)
+        </div>
+
+        <div className="meal-chips" role="radiogroup" aria-label="Meal">
+          {MealSchema.options.map((m) => (
+            <button
+              key={m}
+              role="radio"
+              aria-checked={meal === m}
+              className={meal === m ? 'meal-chip active' : 'meal-chip'}
+              onClick={() => {
+                setMeal(m)
                 setMealTouched(true)
               }}
             >
-              {MealSchema.options.map((m) => (
-                <option key={m} value={m}>
-                  {m[0]!.toUpperCase() + m.slice(1)}
-                </option>
-              ))}
-            </select>
-          </label>
+              <span aria-hidden>{MEAL_ICON[m]}</span> {mealName(m)}
+            </button>
+          ))}
         </div>
+
         <div className="row">
           <button
+            className="primary-wide"
             onClick={analyze}
             disabled={busy || photoBusy || (!text.trim() && !photo) || !settings.anthropicApiKey}
           >
@@ -217,17 +232,21 @@ export function FoodLogger() {
               Cancel
             </button>
           )}
-          {!settings.fdcApiKey && (
-            <span className="small">Using USDA demo key (limited). Add your own in Settings.</span>
-          )}
         </div>
+        {!settings.fdcApiKey && settings.anthropicApiKey && (
+          <p className="small">Using USDA&apos;s shared demo key. Add your own in Settings.</p>
+        )}
+
         {favorites.length > 0 && (
-          <div className="chips" aria-label="Favorites">
-            {favorites.map((f) => (
-              <button key={f.id} className="chip" onClick={() => addFavorite(f.id)}>
-                + {f.name}
-              </button>
-            ))}
+          <div className="favorites">
+            <span className="small">Quick add</span>
+            <div className="chips" aria-label="Favorites">
+              {favorites.map((f) => (
+                <button key={f.id} className="chip" onClick={() => addFavorite(f.id)}>
+                  + {f.name}
+                </button>
+              ))}
+            </div>
           </div>
         )}
         {error && (
@@ -235,12 +254,16 @@ export function FoodLogger() {
             {error}
           </p>
         )}
-        {saved && (
-          <p className="ok" role="status">
-            {saved}
-          </p>
-        )}
       </div>
+
+      {busy && <Thinking photo={!!photo} />}
+
+      {saved && (
+        <div className="toast" role="status">
+          <span>{saved}</span>
+          <Link to="/">See today →</Link>
+        </div>
+      )}
 
       {draft && (
         <FoodPreview
@@ -254,5 +277,36 @@ export function FoodLogger() {
         />
       )}
     </>
+  )
+}
+
+const STEPS_TEXT = ['Reading your meal…', 'Finding foods in the USDA database…', 'Doing the math…']
+const STEPS_PHOTO = [
+  'Looking at your plate…',
+  'Sizing up portions…',
+  'Matching USDA foods…',
+  'Doing the math…',
+]
+
+/** Skeleton card with rotating status lines while the AI works. */
+function Thinking({ photo }: { photo: boolean }) {
+  const steps = photo ? STEPS_PHOTO : STEPS_TEXT
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => Math.min(n + 1, steps.length - 1)), 2200)
+    return () => clearInterval(t)
+  }, [steps.length])
+  return (
+    <div className="card thinking" aria-live="polite">
+      <p className="thinking-line">
+        <span className="spark" aria-hidden>
+          ✦
+        </span>{' '}
+        {steps[i]}
+      </p>
+      <div className="skeleton" />
+      <div className="skeleton short" />
+      <div className="skeleton" />
+    </div>
   )
 }

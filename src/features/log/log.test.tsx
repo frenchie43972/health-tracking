@@ -88,7 +88,7 @@ describe('food logging', () => {
 
     unmount()
     renderAt('/')
-    expect(await screen.findByText('Food today')).toBeInTheDocument()
+    expect(await screen.findByRole('img', { name: /Protein: 27 g/ })).toBeInTheDocument()
     expect(screen.getAllByText(/142/).length).toBeGreaterThan(0)
   }, 15000) // full UI flow; slow under parallel load on first lazy-route compile
 

@@ -1,5 +1,25 @@
 import { z } from 'zod'
-import { ACTIVITIES } from '../calc/met'
+
+/**
+ * Workout activities. Workout logging was removed (the app is food-only now), but the table and
+ * schema stay so older data and backups still load.
+ */
+const ACTIVITIES = [
+  'resistance',
+  'circuit',
+  'calisthenics',
+  'running',
+  'walking',
+  'hiking',
+  'cycling',
+  'cycling_stationary',
+  'rowing',
+  'elliptical',
+  'stair_climber',
+  'swimming',
+  'yoga',
+  'other',
+] as const
 
 /**
  * Zod schemas are the source of truth for every stored record.

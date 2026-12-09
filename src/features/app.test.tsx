@@ -19,10 +19,21 @@ beforeEach(async () => {
 })
 
 describe('app shell', () => {
-  it('shows the setup checklist on Today', async () => {
+  it('shows setup on Today until an API key is added', async () => {
     renderAt('/')
     expect(await screen.findByText('Finish setup')).toBeInTheDocument()
     expect(screen.getByText(/Anthropic API key/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Log a meal/ })).toHaveAttribute('href', '/log')
+  })
+
+  it('has only the food-focused pages in the nav', async () => {
+    renderAt('/')
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
+    expect(nav).toHaveTextContent('Today')
+    expect(nav).toHaveTextContent('Log food')
+    expect(nav).toHaveTextContent('History')
+    expect(nav).toHaveTextContent('Settings')
+    expect(nav).not.toHaveTextContent(/Workout|Insights|Chat|Goals/)
   })
 
   it('saves an API key from Settings to localStorage only', async () => {
@@ -37,21 +48,29 @@ describe('app shell', () => {
     expect(localStorage.getItem('ht.settings.v1')).toContain('test-key-not-real')
   })
 
-  it('saves profile and logs weight in imperial units', async () => {
+  it('saves daily targets and shows progress rings on Today', async () => {
+    const user = userEvent.setup()
+    const { unmount } = renderAt('/settings')
+    await user.type(await screen.findByLabelText('Protein (g)', {}, { timeout: 5000 }), '150')
+    await user.type(screen.getByLabelText('Calories (kcal)'), '2200')
+    await user.click(screen.getByRole('button', { name: 'Save targets' }))
+    // The form remounts after a save (keyed on updatedAt), so query inside waitFor.
+    await waitFor(() => expect(screen.getByText('Targets saved.')).toBeInTheDocument())
+    expect((await db.profile.get('me'))?.goals).toEqual({ dailyProteinG: 150, dailyKcal: 2200 })
+    unmount()
+
+    renderAt('/')
+    expect(
+      await screen.findByRole('img', { name: 'Protein: 0 g of 150 g. 150 g to go' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /Calories: 0 kcal of 2200 kcal/ })).toBeInTheDocument()
+  })
+
+  it('rejects nonsense targets', async () => {
     const user = userEvent.setup()
     renderAt('/settings')
-    await user.type(await screen.findByLabelText('Feet', {}, { timeout: 5000 }), '5')
-    await user.type(screen.getByLabelText('Inches'), '10')
-    await user.type(screen.getByLabelText('Birth year'), '1985')
-    await user.click(screen.getByRole('button', { name: 'Save profile' }))
-    // The form remounts after a save (keyed on updatedAt), so query inside waitFor.
-    await waitFor(() => expect(screen.getByText('Profile saved.')).toBeInTheDocument())
-    expect((await db.profile.get('me'))?.heightCm).toBeCloseTo(177.8, 1)
-
-    await user.type(screen.getByLabelText('Weight in lb'), '185')
-    await user.click(screen.getByRole('button', { name: 'Log weight' }))
-    expect(await screen.findByText('Weight logged.')).toBeInTheDocument()
-    const w = await db.weighIns.toArray()
-    expect(w[0]?.kg).toBeCloseTo(83.91, 2)
+    await user.type(await screen.findByLabelText('Protein (g)', {}, { timeout: 5000 }), 'lots')
+    await user.click(screen.getByRole('button', { name: 'Save targets' }))
+    expect(await screen.findByText(/Enter whole numbers/)).toBeInTheDocument()
   })
 })

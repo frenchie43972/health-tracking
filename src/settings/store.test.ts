@@ -10,11 +10,11 @@ describe('settings store', () => {
   it('persists to localStorage and reloads', () => {
     updateSettings({
       anthropicApiKey: 'test-key',
-      modelOverrides: { nudge: { model: 'claude-sonnet-5-5', effort: 'low' } },
+      modelOverrides: { foodParse: { model: 'claude-opus-5-5', effort: 'low' } },
     })
     __reloadSettings()
     expect(getSettings().anthropicApiKey).toBe('test-key')
-    expect(getSettings().modelOverrides.nudge?.model).toBe('claude-sonnet-5-5')
+    expect(getSettings().modelOverrides.foodParse?.model).toBe('claude-opus-5-5')
   })
 
   it('treats blank keys as cleared', () => {
@@ -29,16 +29,17 @@ describe('settings store', () => {
       JSON.stringify({
         anthropicApiKey: 'k',
         modelOverrides: {
-          oldTask: { model: 'claude-sonnet-5-5', effort: 'low' },
-          foodParse: { model: 'claude-retired-model', effort: 'low' },
-          nudge: { model: 'claude-sonnet-5-5', effort: 'low' },
+          // tasks removed when the app went food-only
+          chat: { model: 'claude-sonnet-5-5', effort: 'medium' },
+          workoutParse: { model: 'claude-retired-model', effort: 'low' },
+          foodParse: { model: 'claude-opus-5-5', effort: 'low' },
         },
       }),
     )
     __reloadSettings()
     expect(getSettings().anthropicApiKey).toBe('k')
     expect(getSettings().modelOverrides).toEqual({
-      nudge: { model: 'claude-sonnet-5-5', effort: 'low' },
+      foodParse: { model: 'claude-opus-5-5', effort: 'low' },
     })
   })
 

@@ -13,11 +13,11 @@ describe('model routing', () => {
   })
 
   it('applies per-task overrides', () => {
-    expect(resolveRoute('workoutParse').model).toBe('claude-haiku-5-5')
+    expect(resolveRoute('foodParse').model).toBe('claude-sonnet-5-5')
     expect(
-      resolveRoute('workoutParse', {
-        workoutParse: { model: 'claude-sonnet-5-5', effort: 'medium' },
+      resolveRoute('foodParse', {
+        foodParse: { model: 'claude-opus-5-5', effort: 'medium' },
       }),
-    ).toEqual({ model: 'claude-sonnet-5-5', effort: 'medium' })
+    ).toEqual({ model: 'claude-opus-5-5', effort: 'medium' })
   })
 })

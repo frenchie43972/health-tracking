@@ -20,24 +20,6 @@ export const routes: RouteObject[] = [
         }),
       },
       {
-        path: 'insights',
-        lazy: async () => ({
-          Component: (await import('./features/insights/InsightsPage')).InsightsPage,
-        }),
-      },
-      {
-        path: 'chat',
-        lazy: async () => ({
-          Component: (await import('./features/chat/ChatPage')).ChatPage,
-        }),
-      },
-      {
-        path: 'goals',
-        lazy: async () => ({
-          Component: (await import('./features/goals/GoalsPage')).GoalsPage,
-        }),
-      },
-      {
         path: 'settings',
         lazy: async () => ({
           Component: (await import('./features/settings/SettingsPage')).SettingsPage,

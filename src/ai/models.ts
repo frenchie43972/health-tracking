@@ -18,7 +18,7 @@ export const MODEL_LABELS: Record<ModelId, string> = {
   'claude-opus-5-5': 'Opus 5.5 (most capable)',
 }
 
-export const TASK_NAMES = ['foodParse', 'workoutParse', 'nudge', 'insights', 'chat'] as const
+export const TASK_NAMES = ['foodParse'] as const
 export const TaskNameSchema = z.enum(TASK_NAMES)
 export type TaskName = z.infer<typeof TaskNameSchema>
 
@@ -26,21 +26,12 @@ export const TaskRouteSchema = z.object({ model: ModelIdSchema, effort: EffortSc
 export type TaskRoute = z.infer<typeof TaskRouteSchema>
 
 export const DEFAULT_ROUTING: Record<TaskName, TaskRoute> = {
-  // Accuracy matters: portion sizes, cooking fats, choosing the right USDA match.
+  // Accuracy matters: portion sizes, cooking fats, choosing the right USDA match. Photos too.
   foodParse: { model: 'claude-sonnet-5-5', effort: 'low' },
-  // Structured extraction only; calorie math happens in src/calc.
-  workoutParse: { model: 'claude-haiku-5-5', effort: 'low' },
-  nudge: { model: 'claude-haiku-5-5', effort: 'low' },
-  insights: { model: 'claude-sonnet-5-5', effort: 'medium' },
-  chat: { model: 'claude-sonnet-5-5', effort: 'medium' },
 }
 
 export const TASK_LABELS: Record<TaskName, string> = {
-  foodParse: 'Food parsing',
-  workoutParse: 'Workout parsing',
-  nudge: 'Nudges',
-  insights: 'Weekly insights',
-  chat: 'Chat with my data',
+  foodParse: 'Reading meals (text and photos)',
 }
 
 export type ModelOverrides = Partial<Record<TaskName, TaskRoute>>

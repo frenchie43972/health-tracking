@@ -1,13 +1,14 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RouterProvider, createMemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../../db/db'
+import { saveProfile } from '../../db/profile'
 import { routes } from '../../router'
-import type { FoodEntry, FoodItem, Workout } from '../../schemas/records'
+import type { FoodEntry, FoodItem } from '../../schemas/records'
 import { __reloadSettings, updateSettings } from '../../settings/store'
-import type { AnalyzeWorkoutResult } from '../../workouts/analyzeWorkout'
 
+// Synthetic data only.
 const egg: FoodItem = {
   name: 'egg',
   quantity: 2,
@@ -24,25 +25,14 @@ const egg: FoodItem = {
   assumptions: [],
 }
 
-const reparsed: AnalyzeWorkoutResult = {
-  modelId: 'claude-haiku-5-5',
-  promptVersion: 'workout-v1',
-  note: null,
-  drafts: [
-    {
-      label: 'Easy run',
-      activity: 'running',
-      intensity: 'light',
-      durationMin: 30,
-      durationStated: true,
-      exercises: [],
-      assumptions: [],
-    },
-  ],
-}
-
-vi.mock('../log/foodService', () => ({ runAnalyzeFood: vi.fn() }))
-vi.mock('../log/workoutService', () => ({ runAnalyzeWorkout: vi.fn(async () => reparsed) }))
+vi.mock('../log/foodService', () => ({
+  runAnalyzeFood: vi.fn(async () => ({
+    modelId: 'claude-sonnet-5-5',
+    promptVersion: 'food-v2',
+    note: null,
+    items: [{ ...egg, grams: 150, kcal: 215, proteinG: 18.9 }],
+  })),
+}))
 
 function renderAt(path: string) {
   return render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
@@ -51,27 +41,18 @@ function renderAt(path: string) {
 const now = Date.now()
 const food: FoodEntry = {
   id: 'f1',
-  timestamp: now - 3600e3,
+  timestamp: now - 60_000,
   meal: 'breakfast',
   rawText: 'two eggs',
   items: [egg],
 }
-const workout: Workout = {
-  id: 'w1',
-  timestamp: now - 2 * 3600e3,
-  rawText: 'ran 30 min',
-  kind: 'cardio',
-  activity: 'running',
-  label: 'Run',
-  durationMin: 30,
-  durationStated: true,
-  exercises: [],
-  intensity: 'moderate',
-  met: 8.3,
-  kcalLow: 260,
-  kcalHigh: 350,
-  weightKg: 80,
-  assumptions: [],
+const photoEntry: FoodEntry = {
+  id: 'f2',
+  timestamp: now - 120_000,
+  meal: 'lunch',
+  rawText: '',
+  inputKind: 'photo',
+  items: [{ ...egg, name: 'rice, white, cooked', proteinG: 4, kcal: 200 }],
 }
 
 beforeEach(async () => {
@@ -80,60 +61,64 @@ beforeEach(async () => {
   updateSettings({ anthropicApiKey: 'test-key-not-real' })
   await db.delete()
   await db.open()
-  await db.foodEntries.add(food)
-  await db.workouts.add(workout)
+  await db.foodEntries.bulkAdd([food, photoEntry])
+  await saveProfile({ goals: { dailyProteinG: 15 } })
 })
 afterEach(() => vi.restoreAllMocks())
 
 describe('History', () => {
-  it('lists entries by day and edits a food entry in place', async () => {
+  it('summarizes protein and calories and lists entries', async () => {
+    renderAt('/history')
+    expect(await screen.findByText('two eggs', {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(screen.getByText(/📷 rice/)).toBeInTheDocument()
+    // Today: 12.6 + 4 = 16.6 g protein → one logged day, at or above the 15 g target.
+    expect(screen.getByLabelText('Last 7 days')).toHaveTextContent(/Avg protein17/)
+    expect(screen.getByLabelText('Last 7 days')).toHaveTextContent(/1of 1 days/)
+    expect(screen.getByRole('img', { name: 'Protein per day, last 7 days' })).toBeInTheDocument()
+    // No re-parse for a photo entry (the photo isn't stored).
+    expect(screen.queryByRole('button', { name: 'Re-parse 📷 rice' })).toBeNull()
+  })
+
+  it('edits an entry in place', async () => {
     const user = userEvent.setup()
     renderAt('/history')
-    expect(await screen.findByText(/two eggs/, {}, { timeout: 5000 })).toBeInTheDocument()
-    expect(screen.getByText(/30 min · ≈ 260–350 kcal/)).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Edit two eggs' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Edit two eggs' }, { timeout: 5000 }),
+    )
     const kcal = screen.getByLabelText('egg kcal')
     await user.clear(kcal)
     await user.type(kcal, '150')
     await user.click(screen.getByRole('button', { name: 'Update entry' }))
-
     await waitFor(async () => expect((await db.foodEntries.get('f1'))!.items[0]!.kcal).toBe(150))
-    expect(await db.foodEntries.count()).toBe(1)
-    expect(await screen.findByRole('status')).toHaveTextContent('Entry updated.')
+    expect(await screen.findByText('Entry updated.')).toBeInTheDocument()
+  })
+
+  it('re-parses a text entry and records the new model and version', async () => {
+    const user = userEvent.setup()
+    renderAt('/history')
+    await user.click(
+      await screen.findByRole('button', { name: 'Re-parse two eggs' }, { timeout: 5000 }),
+    )
+    await user.click(await screen.findByRole('button', { name: 'Update entry' }))
+    await waitFor(async () =>
+      expect(await db.foodEntries.get('f1')).toMatchObject({
+        rawText: 'two eggs',
+        modelId: 'claude-sonnet-5-5',
+        promptVersion: 'food-v2',
+        items: [{ grams: 150, proteinG: 18.9 }],
+      }),
+    )
   })
 
   it('deletes only after confirmation', async () => {
     const user = userEvent.setup()
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
     renderAt('/history')
-    const del = await screen.findByRole('button', { name: 'Delete Run' }, { timeout: 5000 })
+    const del = await screen.findByRole('button', { name: 'Delete two eggs' }, { timeout: 5000 })
     await user.click(del)
-    expect(await db.workouts.count()).toBe(1)
+    expect(await db.foodEntries.count()).toBe(2)
     await user.click(del)
-    await waitFor(async () => expect(await db.workouts.count()).toBe(0))
+    await waitFor(async () => expect(await db.foodEntries.count()).toBe(1))
     expect(confirm).toHaveBeenCalledTimes(2)
-  })
-
-  it('re-parses a workout, recomputes the burn with the stored weight, and keeps the id', async () => {
-    const user = userEvent.setup()
-    renderAt('/history')
-    await user.click(await screen.findByRole('button', { name: 'Re-parse Run' }, { timeout: 5000 }))
-    const preview = await screen.findByLabelText('Preview')
-    expect(within(preview).getByDisplayValue('Easy run')).toBeInTheDocument()
-    await user.click(within(preview).getByRole('button', { name: 'Update workout' }))
-
-    await waitFor(async () => expect((await db.workouts.get('w1'))?.label).toBe('Easy run'))
-    const w = (await db.workouts.get('w1'))!
-    expect(w).toMatchObject({
-      rawText: 'ran 30 min',
-      timestamp: workout.timestamp,
-      intensity: 'light',
-      weightKg: 80,
-      modelId: 'claude-haiku-5-5',
-      promptVersion: 'workout-v1',
-    })
-    expect(w.met).not.toBe(8.3)
-    expect(await db.workouts.count()).toBe(1)
   })
 })

@@ -27,10 +27,10 @@ export function ModelsSection() {
 
   return (
     <div className="card">
-      <h2>AI models</h2>
+      <h2>AI model</h2>
       <p className="small">
-        Each task uses the smallest model that does it well. Change a task only if its results
-        aren't good enough.
+        Sonnet 5.5 at low effort reads meals and photos well. Change it only if results aren&apos;t
+        good enough.
       </p>
       <div className="model-grid">
         {TASK_NAMES.map((task) => {

@@ -68,8 +68,12 @@ export function FoodPreview({
   const removeRow = (i: number) => setRows((rs) => rs.filter((_, j) => j !== i))
 
   return (
-    <div className="card" aria-label="Preview">
-      <h2>Check before saving</h2>
+    <div className="card preview" aria-label="Preview">
+      <div className="preview-head">
+        <h2>Check before saving</h2>
+        <span className="chip-stat protein big">{totals.proteinG} g protein</span>
+        <span className="chip-stat kcal big">{totals.kcal} kcal</span>
+      </div>
       {note && <p className="small">{note}</p>}
       {warning && (
         <p className="warn" role="status">
@@ -81,7 +85,7 @@ export function FoodPreview({
       ) : (
         <ul className="food-items">
           {items.map((it, i) => (
-            <li key={i} className="food-item">
+            <li key={i} className="food-item" style={{ animationDelay: `${i * 70}ms` }}>
               <div className="food-head">
                 <strong>{it.name}</strong>
                 <span className={`badge src-${it.source}`}>{SOURCE_LABEL[it.source]}</span>
@@ -89,11 +93,11 @@ export function FoodPreview({
                   <span className={`badge conf-${it.confidence}`}>{it.confidence} confidence</span>
                 )}
                 <button
-                  className="link danger-text"
+                  className="icon-button"
                   aria-label={`Remove ${it.name}`}
                   onClick={() => removeRow(i)}
                 >
-                  Remove
+                  ×
                 </button>
               </div>
               <div className="food-nums">
@@ -131,7 +135,7 @@ export function FoodPreview({
         </ul>
       )}
 
-      <p className="totals">
+      <p className="totals small">
         <strong>Total:</strong> {totals.kcal} kcal · {totals.proteinG} g protein · {totals.carbsG} g
         carbs · {totals.fatG} g fat · {totals.fiberG} g fiber · {totals.sodiumMg} mg sodium
       </p>

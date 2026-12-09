@@ -1,18 +1,19 @@
 import { ApiKeysSection } from './ApiKeysSection'
 import { BackupSection } from './BackupSection'
-import { ImportSection } from './ImportSection'
 import { ModelsSection } from './ModelsSection'
-import { ProfileSection } from './ProfileSection'
+import { TargetsSection } from './TargetsSection'
 
 export function SettingsPage() {
   return (
     <section>
       <h1>Settings</h1>
+      <TargetsSection />
       <ApiKeysSection />
-      <ProfileSection />
-      <ModelsSection />
-      <ImportSection />
       <BackupSection />
+      <details className="advanced">
+        <summary>Advanced</summary>
+        <ModelsSection />
+      </details>
     </section>
   )
 }
